@@ -5,15 +5,18 @@ A 24-hour dial runs from midnight at the bottom to noon at the top. An arc marks
 The times are the real ones for where you are, worked out on your phone.
 
 WIDGET
-• A 2x2 widget that resizes, with the time and date in the middle
+• A 2x2 widget that resizes, with the time in the middle
+• Four clock faces: digital, the hour stacked over the minutes, analog hands, or tonight's moon
+• Typeface and weight for the digital faces: modern, classic, wide or condensed
 • Colours taken from your wallpaper on Android 12 and newer, light and dark
 • Five styles, from soft and rounded to high contrast
 • Ten background shapes, or none at all
 • Tap it to open the app, your alarms, your timers, or any app you choose
+• The analog hands are ticked by your launcher, so they stay exact without the widget redrawing
 
 IN THE APP
 • Today's sunrise and sunset, how long the day lasts, and the civil, nautical and astronomical twilights
-• The moon: its phase drawn as it really looks tonight, how much of it is lit, and when it rises and sets
+• The moon: its phase drawn as it really looks tonight, how much of it is lit, and when it rises and sets, with a simple or detailed disc
 • Shortcuts to your clock app's alarms and timers
 
 QUIET BY DESIGN
