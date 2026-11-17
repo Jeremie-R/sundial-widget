@@ -42,6 +42,7 @@
         <include android:id="@+id/row_typeface" layout="@layout/row_setting" />
         <include android:id="@+id/row_weight" layout="@layout/row_setting" />
         <include android:id="@+id/row_hands" layout="@layout/row_setting" />
+        <include android:id="@+id/row_stack_colors" layout="@layout/row_setting" />
         <include android:id="@+id/row_moon_style" layout="@layout/row_setting" />
         <include android:id="@+id/row_hue" layout="@layout/row_setting" />
         <include android:id="@+id/row_theme" layout="@layout/row_setting" />

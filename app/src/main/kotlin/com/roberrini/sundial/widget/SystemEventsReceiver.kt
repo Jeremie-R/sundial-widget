@@ -19,8 +19,8 @@ class SystemEventsReceiver : BroadcastReceiver() {
             Intent.ACTION_TIMEZONE_CHANGED,
             -> {
                 if (!hasWidgets(context)) return
+                // updateAll re-arms the alarm, which is what a reboot loses.
                 SundialWidgetUpdater.updateAll(context)
-                SundialUpdateScheduler.schedule(context)
             }
         }
     }

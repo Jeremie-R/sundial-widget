@@ -2,7 +2,6 @@ package com.roberrini.sundial.render
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Typeface
 import android.text.format.DateFormat
 import com.roberrini.sundial.moon.MoonProvider
 import com.roberrini.sundial.settings.AppearanceSettings
@@ -16,7 +15,8 @@ import java.util.Locale
 
 /**
  * The dial as the widget would draw it right now, with the time and date painted in.
- * Shared by the landing page's hero and the settings previews and thumbnails.
+ * Shared by the landing page's hero, the settings previews and thumbnails, and by the
+ * widget itself for the faces whose digits cannot be left to a TextClock.
  */
 object DialPreview {
 
@@ -36,27 +36,22 @@ object DialPreview {
         moon = MoonProvider.today(context),
     )
 
-    /** The font the widget's layout would use, so a preview shows the real thing. */
-    private fun typefaceFor(context: Context, style: SundialStyle): Typeface? {
-        val bold = style.weight == ClockWeight.BOLD
-        return when (style.typeface) {
-            ClockTypeface.CLASSIC -> Typeface.create(Typeface.SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
-            ClockTypeface.MODERN, ClockTypeface.CONDENSED, ClockTypeface.WIDE ->
-                Typeface.create(if (bold) "sans-serif-black" else "sans-serif", Typeface.NORMAL)
-        }
-    }
-
-    private fun overlay(context: Context, style: SundialStyle): SundialRenderer.TextOverlay {
-        // Matches the widget's TextClocks, which follow the device's 12/24-hour setting.
-        val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm"
+    /**
+     * The time, date and font to paint into the dial. Follows the device's 12/24-hour
+     * setting, as the widget's TextClocks do, so a preview and the widget agree.
+     */
+    fun overlay(context: Context, style: SundialStyle): SundialRenderer.TextOverlay {
+        val h24 = DateFormat.is24HourFormat(context)
         val today = LocalDate.now()
         val now = LocalTime.now()
+        fun format(pattern: String) = now.format(DateTimeFormatter.ofPattern(pattern))
         return SundialRenderer.TextOverlay(
-            time = now.format(DateTimeFormatter.ofPattern(pattern)),
+            time = format(if (h24) "HH:mm" else "h:mm"),
             date = "${today.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())} ${today.dayOfMonth}",
-            hour = now.format(DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH" else "hh")),
-            minute = now.format(DateTimeFormatter.ofPattern("mm")),
-            typeface = typefaceFor(context, style),
+            // The stack is always four digits, so the hour keeps its leading zero.
+            hour = format(if (h24) "HH" else "hh"),
+            minute = format("mm"),
+            typeface = ClockFonts.digits(context, style.typeface, style.weight),
         )
     }
 }

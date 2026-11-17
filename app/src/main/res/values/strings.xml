@@ -14,6 +14,7 @@
     <string name="row_typeface">Typeface</string>
     <string name="row_weight">Weight</string>
     <string name="row_hands">Hands</string>
+    <string name="row_stack_colors">Digit colours</string>
     <string name="row_moon_style">Moon style</string>
     <string name="face_digital">Digital</string>
     <string name="face_stacked">Stacked</string>
@@ -21,8 +22,11 @@
     <string name="face_moon">Moon</string>
     <string name="typeface_modern">Modern</string>
     <string name="typeface_classic">Classic</string>
+    <string name="typeface_bubble">Bubble</string>
     <string name="typeface_wide">Wide</string>
-    <string name="typeface_condensed">Condensed</string>
+    <string name="typeface_light">Light</string>
+    <string name="stack_solid">One colour</string>
+    <string name="stack_tonal">Two tones</string>
     <string name="weight_regular">Regular</string>
     <string name="weight_bold">Bold</string>
     <string name="hands_fine">Fine</string>

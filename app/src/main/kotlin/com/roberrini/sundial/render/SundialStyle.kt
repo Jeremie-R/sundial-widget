@@ -52,5 +52,19 @@ data class SundialStyle(
     val typeface: ClockTypeface = ClockTypeface.MODERN,
     val weight: ClockWeight = ClockWeight.BOLD,
     val handWeight: HandWeight = HandWeight.REGULAR,
+    val stackColors: StackColors = StackColors.SOLID,
     val moonStyle: MoonStyle = MoonStyle.SIMPLE,
-)
+) {
+    /**
+     * Whether the digits have to be painted into the dial bitmap rather than left to a
+     * TextClock: a bundled font cannot be applied to a view the launcher inflates, and
+     * the stacked face needs each digit placed and part-erased by hand. Those faces are
+     * re-rendered every minute instead of every quarter of an hour.
+     */
+    val drawsTimeInBitmap: Boolean
+        get() = when (face) {
+            ClockFace.STACKED -> true
+            ClockFace.DIGITAL -> typeface.custom
+            ClockFace.ANALOG, ClockFace.MOON -> false
+        }
+}

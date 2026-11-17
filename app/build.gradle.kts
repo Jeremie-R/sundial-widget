@@ -19,8 +19,8 @@ android {
         // Android 12: needed for Material You dynamic color (system_accent1_* etc.).
         minSdk = 31
         targetSdk = 37
-        versionCode = 6
-        versionName = "0.4.0"
+        versionCode = 7
+        versionName = "0.5.0"
     }
 
     signingConfigs {
@@ -44,6 +44,11 @@ android {
             )
             signingConfig = signingConfigs.findByName("release")
         }
+    }
+
+    // The bundled fonts are mmapped straight out of the APK by Typeface.Builder.
+    androidResources {
+        noCompress += "ttf"
     }
 
     compileOptions {

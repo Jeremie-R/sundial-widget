@@ -36,6 +36,8 @@ The times are the real ones for where you are, worked out on your phone.
 WIDGET
 • A 2x2 widget that resizes, with the time and date in the middle
 • Colours taken from your wallpaper on Android 12 and newer, light and dark
+• Four clock faces: digital, big overlapping stacked digits, analog hands, or tonight's moon
+• Five typefaces for the digits, from a fat bubble face to a fine line
 • Five styles, from soft and rounded to high contrast
 • Ten background shapes, or none at all
 • Tap it to open the app, your alarms, your timers, or any app you choose
@@ -49,7 +51,7 @@ QUIET BY DESIGN
 • No internet permission, so nothing can leave your phone
 • No accounts, no adverts, no tracking, no analytics
 • The sun and moon are computed on the device with standard astronomical methods (NOAA for the sun, Meeus for the moon)
-• The widget redraws every 15 minutes with an inexact alarm that never wakes your phone
+• The widget redraws on an inexact alarm that never wakes your phone: every 15 minutes, or once a minute for the faces that draw their own digits
 
 LOCATION
 Sunrise and sunset depend on where you are, so the app asks for approximate location once. If you would rather not share it, pick a city from the built-in list instead and the app will never ask again. Your location stays on the device.

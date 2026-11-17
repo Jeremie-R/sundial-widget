@@ -4,6 +4,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.annotation.ColorInt
@@ -49,12 +52,16 @@ object SundialRenderer {
         val typeface: Typeface? = null,
     )
 
+    /**
+     * The clock takes the palette's accent in every look but High contrast, whose whole
+     * point is pure ink on pure ground. The date stays a step back, on a neutral role.
+     */
     fun textStyle(look: Look, c: SundialColors): TextStyle = when (look) {
         Look.PILLOW -> TextStyle(c.primary, c.primary, heavy = true)
-        Look.BOLD -> TextStyle(c.onSurface, c.onSurfaceVariant, heavy = true)
+        Look.BOLD -> TextStyle(c.primary, c.onSurfaceVariant, heavy = true)
         Look.LINE -> TextStyle(c.primary, c.onSurfaceVariant, heavy = false)
         Look.HIGH_CONTRAST -> TextStyle(c.ink, c.ink, heavy = true)
-        Look.BEADS -> TextStyle(c.onSecondaryContainer, c.onSurfaceVariant, heavy = true)
+        Look.BEADS -> TextStyle(c.primary, c.onSecondaryContainer, heavy = true)
     }
 
     /**
@@ -101,6 +108,58 @@ object SundialRenderer {
         canvas.drawBitmap(disc, width / 2f - disc.width / 2f, height / 2f - disc.height / 2f, null)
     }
 
+    /**
+     * Where the four digits of the stacked face sit, as offsets from the middle of the
+     * block.
+     *
+     * The grid is sized from the widest digit in the *font*, not from the four digits on
+     * show, so nothing resizes or shifts as the clock runs. Overlap then falls out of the
+     * shapes themselves: a wide digit laps well over its neighbour, a narrow 1 only
+     * brushes it. Positions come from each glyph's ink rather than its advance, because a
+     * display face can carry far more ink than its advance width suggests.
+     */
+    private class StackBlock(paint: Paint, digits: String) {
+
+        /** Cap height, from a digit that has no descender. */
+        val capHeight: Float
+
+        /** Added to a row's centre line to get the baseline to draw on. */
+        val baselineOffset: Float
+
+        val width: Float
+        val height: Float
+
+        private val offsets = FloatArray(STACK_DIGITS)
+
+        init {
+            val bounds = Rect()
+            var widest = 0f
+            for (digit in 0..9) {
+                paint.getTextBounds(digit.toString(), 0, 1, bounds)
+                widest = maxOf(widest, bounds.width().toFloat())
+            }
+            val cell = widest * (1f - OVERLAP_X)
+
+            paint.getTextBounds("8", 0, 1, bounds)
+            capHeight = bounds.height().toFloat()
+            baselineOffset = -(bounds.top + bounds.bottom) / 2f
+
+            width = widest + cell
+            height = capHeight * (2f - OVERLAP_Y)
+
+            for (i in 0 until STACK_DIGITS) {
+                paint.getTextBounds(digits, i, i + 1, bounds)
+                // Left-aligned draw, so back off by half the glyph's own ink to centre it.
+                offsets[i] = cell / 2f * (if (i % 2 == 0) -1f else 1f) - (bounds.left + bounds.right) / 2f
+            }
+        }
+
+        /** Where to start drawing digit [i], relative to the middle of the block. */
+        fun dx(i: Int): Float = offsets[i]
+
+        fun dy(i: Int): Float = capHeight * (1f - OVERLAP_Y) / 2f * if (i < 2) -1f else 1f
+    }
+
     private class Face(
         val canvas: Canvas,
         width: Float,
@@ -127,12 +186,38 @@ object SundialRenderer {
         }
         val ground: Int = if (style.shape == Shape.NONE) c.surface else background
 
+        /** Stroke width of the twilight bar and of the daylight track, for this look. */
+        val twilightTrack: Float = size * when (look) {
+            Look.PILLOW -> 0.0125f
+            Look.BOLD -> 0.025f
+            Look.LINE -> 0.0075f
+            Look.HIGH_CONTRAST -> 0.015f
+            Look.BEADS -> 0.016f
+        }
+        val daylightTrack: Float = size * when (look) {
+            Look.PILLOW -> 0.095f
+            Look.BOLD -> 0.065f
+            Look.LINE -> 0.015f
+            Look.HIGH_CONTRAST -> 0.045f
+            Look.BEADS -> 0.032f
+        }
+        val sunRadius: Float = size * when (look) {
+            Look.PILLOW -> 0.0525f
+            Look.BOLD -> 0.065f
+            Look.LINE -> 0.045f
+            Look.HIGH_CONTRAST -> 0.06f
+            Look.BEADS -> 0.055f
+        }
+
         fun draw(text: TextOverlay?) {
             drawBackground()
-            drawArcs()
             if (style.sparkles) drawSparkles()
-            drawSun()
+            // The clock goes down before the sun path, so a big face can run under the
+            // track rather than having to stay clear of it. The digits cut their own
+            // gap for it: see clearTracks.
             if (text != null) drawText(text)
+            drawArcs()
+            drawSun()
         }
 
         private fun drawBackground() {
@@ -145,17 +230,17 @@ object SundialRenderer {
             val daylight = sun.daylight
             when (look) {
                 Look.PILLOW -> {
-                    drawTwilightBar(size * 0.0125f, c.outline, 0xFF)
-                    drawSpan(daylight, stroke(size * 0.095f, c.outline))
+                    drawTwilightBar(twilightTrack, c.outline, 0xFF)
+                    drawSpan(daylight, stroke(daylightTrack, c.outline))
                     drawSpan(daylight, stroke(size * 0.07f, ground))
                 }
                 Look.BOLD -> {
-                    drawTwilightBar(size * 0.025f, c.primary, 0x59)
-                    drawSpan(daylight, stroke(size * 0.065f, c.primary))
+                    drawTwilightBar(twilightTrack, c.primary, 0x59)
+                    drawSpan(daylight, stroke(daylightTrack, c.primary))
                 }
                 Look.LINE -> {
-                    drawTwilightBar(size * 0.0075f, c.outlineVariant, 0xFF)
-                    drawSpan(daylight, stroke(size * 0.015f, c.primary))
+                    drawTwilightBar(twilightTrack, c.outlineVariant, 0xFF)
+                    drawSpan(daylight, stroke(daylightTrack, c.primary))
                     val tick = stroke(size * 0.0075f, c.outline)
                     for (mark in floatArrayOf(0.25f, 0.75f)) {
                         val (x, y) = point(mark)
@@ -164,8 +249,8 @@ object SundialRenderer {
                 }
                 Look.HIGH_CONTRAST -> {
                     // Never fades: contrast beats nuance.
-                    drawSpan(sun.astronomical, stroke(size * 0.015f, c.ink))
-                    drawSpan(daylight, stroke(size * 0.045f, c.ink))
+                    drawSpan(sun.astronomical, stroke(twilightTrack, c.ink))
+                    drawSpan(daylight, stroke(daylightTrack, c.ink))
                 }
                 Look.BEADS -> {
                     if (style.twilightBar == TwilightBar.FADING) {
@@ -225,13 +310,6 @@ object SundialRenderer {
 
         private fun drawSun() {
             val (sx, sy) = point(t)
-            val sunRadius = size * when (look) {
-                Look.PILLOW -> 0.0525f
-                Look.BOLD -> 0.065f
-                Look.LINE -> 0.045f
-                Look.HIGH_CONTRAST -> 0.06f
-                Look.BEADS -> 0.055f
-            }
             // Filled only while above the horizon; below it, the night treatment applies.
             val isNight = !sun.daylight.contains(t)
             if (!isNight) {
@@ -290,36 +368,118 @@ object SundialRenderer {
             val family = text.typeface ?: Typeface.create(
                 if (ts.heavy) "sans-serif-black" else "sans-serif-medium", Typeface.NORMAL,
             )
-            // Hoisted: inside Paint.apply, `style` would resolve to Paint.style.
-            val stretch = when (style.typeface) {
-                ClockTypeface.CONDENSED -> 0.82f
-                ClockTypeface.WIDE -> 1.18f
-                else -> 1f
-            }
             fun paint(fraction: Float, color: Int, face: Typeface?) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 this.color = color
                 textAlign = Paint.Align.CENTER
                 textSize = size * fraction
                 this.typeface = face
-                textScaleX = stretch
             }
-            val dateFace = Typeface.create("sans-serif-medium", Typeface.NORMAL)
 
             when (style.face) {
                 ClockFace.ANALOG -> drawPreviewHands()
-                ClockFace.STACKED -> {
-                    // Two rows of two digits, close enough to read as one block filling the dial.
-                    val line = paint(STACKED_TEXT, ts.time, family)
-                    canvas.drawText(text.hour, cx, cy - size * 0.015f, line)
-                    canvas.drawText(text.minute, cx, cy + size * 0.235f, line)
-                }
+                ClockFace.STACKED -> drawStack(text.hour + text.minute, family, ts)
                 ClockFace.MOON -> Unit
                 ClockFace.DIGITAL -> {
-                    canvas.drawText(text.time, cx, cy + size * 0.06f, paint(TIME_TEXT, ts.time, family))
-                    canvas.drawText(text.date, cx, cy + size * 0.155f, paint(DATE_TEXT, ts.date, dateFace))
+                    val time = paint(TIME_TEXT, ts.time, family)
+                    // A bundled display face runs much wider than Roboto at the same point
+                    // size, so pull it back to fit rather than let it leave the dial.
+                    val widest = size * DIGITAL_WIDTH
+                    val measured = time.measureText(text.time)
+                    if (measured > widest) time.textSize *= widest / measured
+                    // Same layer trick as the stack: where a wide face reaches the track,
+                    // the track wins, with a gap rather than a collision.
+                    val saved = canvas.saveLayer(
+                        cx - size * 0.34f, cy - size * 0.16f, cx + size * 0.34f, cy + size * 0.22f, null,
+                    )
+                    canvas.drawText(text.time, cx, cy + size * 0.06f, time)
+                    canvas.drawText(text.date, cx, cy + size * 0.155f, paint(DATE_TEXT, ts.date, ClockFonts.date()))
+                    clearTracks(size * TRACK_GAP)
+                    canvas.restoreToCount(saved)
                 }
             }
         }
+
+        /**
+         * Four digits in a 2x2 block, each laid over the one before it: hour tens under
+         * hour units under minute tens under minute units.
+         *
+         * Every digit first clears a gap through whatever is already drawn and then
+         * fills, which is what lets one shape read on top of another in a single colour.
+         * The clearing happens inside its own layer, so the gap shows the dial through
+         * instead of painting over it.
+         */
+        private fun drawStack(digits: String, family: Typeface, ts: TextStyle) {
+            if (digits.length != STACK_DIGITS) return
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                textAlign = Paint.Align.LEFT
+                typeface = family
+                textSize = PROBE_TEXT
+            }
+            // Advances and offsets all scale with text size, so one measurement at a probe
+            // size gives the size that makes the block fill the dial.
+            val probe = StackBlock(paint, digits)
+            paint.textSize = PROBE_TEXT * size * STACK_BLOCK / maxOf(probe.width, probe.height)
+            val block = StackBlock(paint, digits)
+
+            val tones = stackTones(ts)
+            val halo = block.capHeight * style.typeface.haloFraction(style.weight)
+            val cut = Paint(paint).apply {
+                style = Paint.Style.STROKE
+                // A centred stroke spreads half its width outward, so this leaves `halo`.
+                strokeWidth = halo * 2f
+                strokeJoin = Paint.Join.ROUND
+                strokeCap = Paint.Cap.ROUND
+                xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+            }
+            // The layer is only as big as the block plus what the gap strokes add, so a
+            // large widget is not paying for a full-bitmap offscreen buffer.
+            val margin = halo * 2f
+            val saved = canvas.saveLayer(
+                cx - block.width / 2f - margin, cy - block.height / 2f - margin,
+                cx + block.width / 2f + margin, cy + block.height / 2f + margin,
+                null,
+            )
+            for (i in 0 until STACK_DIGITS) {
+                val ch = digits.substring(i, i + 1)
+                val x = cx + block.dx(i)
+                val y = cy + block.dy(i) + block.baselineOffset
+                canvas.drawText(ch, x, y, cut)
+                canvas.drawText(ch, x, y, paint.apply { color = tones[i] })
+            }
+            clearTracks(halo)
+            canvas.restoreToCount(saved)
+        }
+
+        /**
+         * Cuts the sun path and the sun itself out of whatever is in the current layer,
+         * leaving [gap] of clearance. The track is drawn afterwards and lands in the hole,
+         * so it reads as the layer above with a border of its own — rather than the digits
+         * having to stay small enough to keep out of its way.
+         */
+        private fun clearTracks(gap: Float) {
+            fun clear(width: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeCap = Paint.Cap.ROUND
+                strokeWidth = width
+                xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+            }
+            drawSpan(sun.astronomical, clear(twilightTrack + gap * 2f))
+            drawSpan(sun.daylight, clear(daylightTrack + gap * 2f))
+            val (sx, sy) = point(t)
+            if (style.nightSun != NightSun.HIDDEN || sun.daylight.contains(t)) {
+                canvas.drawCircle(sx, sy, sunRadius + gap, Paint().apply {
+                    xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+                })
+            }
+        }
+
+        /** Digit colours: one throughout, or a checker, so no two neighbours share a tone. */
+        private fun stackTones(ts: TextStyle): List<Int> =
+            if (style.stackColors == StackColors.TONAL && look != Look.HIGH_CONTRAST) {
+                listOf(ts.time, c.tertiary, c.tertiary, ts.time)
+            } else {
+                List(STACK_DIGITS) { ts.time }
+            }
 
         /** Static hands for a preview; the real widget lets AnalogClock tick them. */
         private fun drawPreviewHands() {
@@ -425,8 +585,27 @@ object SundialRenderer {
     const val TIME_TEXT = 0.17f
     const val DATE_TEXT = 0.0625f
 
-    /** Each stacked line is larger than the one-line time, since it carries half the digits. */
-    const val STACKED_TEXT = 0.30f
+    /** Widest the one-line time may run, as a fraction of the shorter edge. */
+    private const val DIGITAL_WIDTH = 0.58f
+
+    /** Clearance left around the sun path where the one-line time runs under it. */
+    private const val TRACK_GAP = 0.016f
+
+    /**
+     * The stacked face's 2x2 block fills this much of the shorter edge: sized so its
+     * sides stay inside the sun path's inner edge, leaving only the corners to run under
+     * the track. (The widest track, Pillow's, leaves 0.545 free; this keeps a margin.)
+     */
+    private const val STACK_BLOCK = 0.50f
+
+    /** How far neighbouring digits lie over each other, across and down the block. */
+    private const val OVERLAP_X = 0.26f
+    private const val OVERLAP_Y = 0.20f
+
+    private const val STACK_DIGITS = 4
+
+    /** Size the stack is measured at before being scaled to fit; big enough to avoid rounding. */
+    private const val PROBE_TEXT = 100f
 
     /** Analog hand geometry, as fractions of the bitmap's edge. */
     private const val HOUR_HAND = 0.17f

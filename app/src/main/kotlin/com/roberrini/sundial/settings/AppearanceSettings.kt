@@ -13,6 +13,7 @@ import com.roberrini.sundial.render.Look
 import com.roberrini.sundial.render.MoonStyle
 import com.roberrini.sundial.render.NightSun
 import com.roberrini.sundial.render.Shape
+import com.roberrini.sundial.render.StackColors
 import com.roberrini.sundial.render.SundialColors
 import com.roberrini.sundial.render.SundialStyle
 import com.roberrini.sundial.render.TwilightBar
@@ -44,6 +45,7 @@ object AppearanceSettings {
     private const val KEY_TYPEFACE = "clock_typeface"
     private const val KEY_WEIGHT = "clock_weight"
     private const val KEY_HAND_WEIGHT = "hand_weight"
+    private const val KEY_STACK_COLORS = "stack_colors"
     private const val KEY_MOON_STYLE = "moon_style"
     private const val KEY_TWILIGHT_BAR = "twilight_bar"
     private const val KEY_NIGHT_SUN = "night_sun"
@@ -64,6 +66,7 @@ object AppearanceSettings {
             typeface = p.enum(KEY_TYPEFACE, defaults.typeface),
             weight = p.enum(KEY_WEIGHT, defaults.weight),
             handWeight = p.enum(KEY_HAND_WEIGHT, defaults.handWeight),
+            stackColors = p.enum(KEY_STACK_COLORS, defaults.stackColors),
             moonStyle = p.enum(KEY_MOON_STYLE, defaults.moonStyle),
         )
     }
@@ -77,6 +80,7 @@ object AppearanceSettings {
     fun setTypeface(context: Context, typeface: ClockTypeface) = prefs(context).edit { putString(KEY_TYPEFACE, typeface.name) }
     fun setWeight(context: Context, weight: ClockWeight) = prefs(context).edit { putString(KEY_WEIGHT, weight.name) }
     fun setHandWeight(context: Context, hands: HandWeight) = prefs(context).edit { putString(KEY_HAND_WEIGHT, hands.name) }
+    fun setStackColors(context: Context, colors: StackColors) = prefs(context).edit { putString(KEY_STACK_COLORS, colors.name) }
     fun setMoonStyle(context: Context, style: MoonStyle) = prefs(context).edit { putString(KEY_MOON_STYLE, style.name) }
 
     fun huePreset(context: Context): HuePreset = prefs(context).enum(KEY_HUE, HuePreset.DEVICE)

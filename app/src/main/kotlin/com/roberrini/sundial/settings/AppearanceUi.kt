@@ -24,6 +24,7 @@ import com.roberrini.sundial.render.MoonStyle
 import com.roberrini.sundial.render.Look
 import com.roberrini.sundial.render.NightSun
 import com.roberrini.sundial.render.Shape
+import com.roberrini.sundial.render.StackColors
 import com.roberrini.sundial.render.SundialColors
 import com.roberrini.sundial.render.SundialRenderer
 import com.roberrini.sundial.render.SundialStyle
@@ -50,6 +51,8 @@ class AppearanceUi(
     private val rowTypeface = Row(root.findViewById(R.id.row_typeface), R.string.row_typeface) { pickTypeface() }
     private val rowWeight = Row(root.findViewById(R.id.row_weight), R.string.row_weight) { pickWeight() }
     private val rowHands = Row(root.findViewById(R.id.row_hands), R.string.row_hands) { pickHands() }
+    private val rowStackColors =
+        Row(root.findViewById(R.id.row_stack_colors), R.string.row_stack_colors) { pickStackColors() }
     private val rowMoonStyle = Row(root.findViewById(R.id.row_moon_style), R.string.row_moon_style) { pickMoonStyle() }
     private val rowTwilight = Row(root.findViewById(R.id.row_twilight), R.string.row_twilight) { pickTwilightBar() }
     private val rowNight = Row(root.findViewById(R.id.row_night), R.string.row_night) { pickNightSun() }
@@ -75,9 +78,12 @@ class AppearanceUi(
         rowTypeface.value(context.getString(style.typeface.label))
         rowTypeface.show(style.face.isDigital)
         rowWeight.value(context.getString(style.weight.label))
-        rowWeight.show(style.face.isDigital)
+        // Modak and Comic Neue Light ship in one style each, so there is nothing to choose.
+        rowWeight.show(style.face.isDigital && style.typeface.hasWeights)
         rowHands.value(context.getString(style.handWeight.label))
         rowHands.show(style.face == ClockFace.ANALOG)
+        rowStackColors.value(context.getString(style.stackColors.label))
+        rowStackColors.show(style.face == ClockFace.STACKED)
         rowMoonStyle.value(context.getString(style.moonStyle.label))
         rowMoonStyle.show(style.face == ClockFace.MOON)
         rowTwilight.value(context.getString(style.twilightBar.label))
@@ -133,6 +139,21 @@ class AppearanceUi(
         R.string.row_hands, HandWeight.entries.map { context.getString(it.label) },
         HandWeight.entries.indexOf(AppearanceSettings.style(context).handWeight),
     ) { AppearanceSettings.setHandWeight(context, HandWeight.entries[it]); changed() }
+
+    private fun pickStackColors() {
+        val style = AppearanceSettings.style(context)
+        val colors = AppearanceSettings.colors(context)
+        val options = StackColors.entries.map { stack ->
+            Thumb(
+                context.getString(stack.label),
+                renderSample(dp(THUMB_DP), style.copy(stackColors = stack), colors),
+                stack == style.stackColors,
+            )
+        }
+        gridDialog(R.string.row_stack_colors, options) {
+            AppearanceSettings.setStackColors(context, StackColors.entries[it]); changed()
+        }
+    }
 
     private fun pickMoonStyle() = choiceDialog(
         R.string.row_moon_style, MoonStyle.entries.map { context.getString(it.label) },

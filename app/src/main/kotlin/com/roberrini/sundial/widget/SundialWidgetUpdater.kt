@@ -17,6 +17,7 @@ import com.roberrini.sundial.action.ActionSlot
 import com.roberrini.sundial.action.LaunchAction
 import com.roberrini.sundial.moon.MoonInfo
 import com.roberrini.sundial.moon.MoonProvider
+import com.roberrini.sundial.render.DialPreview
 import com.roberrini.sundial.render.SundialRenderer
 import com.roberrini.sundial.render.ClockFace
 import com.roberrini.sundial.render.ClockTypeface
@@ -32,8 +33,12 @@ import kotlin.math.roundToInt
 /**
  * Turns "now" into RemoteViews for every widget instance: reads the sizes the launcher
  * reports for each instance, renders a bitmap per size and hands it to the ImageView in
- * the widget layout. Time and date are TextClock views in the layout, so they tick on
- * their own inside the launcher; the alarm only needs to move the sun.
+ * the widget layout.
+ *
+ * Where the digits are one of the two system families, they are a TextClock in the
+ * layout and tick on their own inside the launcher, so the alarm only has to move the
+ * sun. The bundled fonts and the stacked face are painted into the bitmap instead — see
+ * [SundialStyle.drawsTimeInBitmap] — and those tick once a minute.
  */
 object SundialWidgetUpdater {
 
@@ -42,6 +47,8 @@ object SundialWidgetUpdater {
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(ComponentName(context, SundialWidgetProvider::class.java))
         update(context, manager, ids)
+        // The face may have changed to or from one that needs a minute tick.
+        if (ids.isNotEmpty()) SundialUpdateScheduler.schedule(context)
     }
 
     fun update(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
@@ -56,6 +63,7 @@ object SundialWidgetUpdater {
             textStyle = SundialRenderer.textStyle(style.look, colors),
             tapIntent = tapPendingIntent(context),
             moon = if (style.face == ClockFace.MOON) MoonProvider.today(context) else null,
+            text = if (style.drawsTimeInBitmap) DialPreview.overlay(context, style) else null,
         )
         for (id in appWidgetIds) {
             manager.updateAppWidget(id, buildRemoteViews(context, manager, id, frame))
@@ -72,6 +80,7 @@ object SundialWidgetUpdater {
         val textStyle: SundialRenderer.TextStyle,
         val tapIntent: PendingIntent?,
         val moon: MoonInfo?,
+        val text: SundialRenderer.TextOverlay?,
     )
 
     /** Activity to launch on tap, per the user's choice; null means the widget isn't clickable. */
@@ -114,26 +123,27 @@ object SundialWidgetUpdater {
         // The bitmap covers the whole cell: the background shape is part of the drawing.
         val bitmap = SundialRenderer.render(
             dpToPx(size.width, density), dpToPx(size.height, density),
-            frame.progress, frame.sunTimes, frame.colors, style, moon = frame.moon,
+            frame.progress, frame.sunTimes, frame.colors, style,
+            text = frame.text, moon = frame.moon,
         )
         val dialDp = min(size.width, size.height)
 
         return RemoteViews(context.packageName, layoutFor(style.face)).apply {
             setImageViewBitmap(R.id.widget_dial, bitmap)
-            when (style.face) {
-                ClockFace.ANALOG -> applyAnalog(frame, dialDp, density)
-                ClockFace.STACKED -> applyStacked(frame, dialDp)
-                ClockFace.MOON -> applyMoon()
-                ClockFace.DIGITAL -> applyDigital(frame, dialDp)
+            when {
+                style.face == ClockFace.ANALOG -> applyAnalog(frame, dialDp, density)
+                // The digits are already in the bitmap; nothing is left for the layout.
+                style.drawsTimeInBitmap -> hideText()
+                style.face == ClockFace.MOON -> hideText()
+                else -> applyDigital(frame, dialDp)
             }
             if (frame.tapIntent != null) setOnClickPendingIntent(R.id.widget_root, frame.tapIntent)
         }
     }
 
     private fun layoutFor(face: ClockFace): Int = when (face) {
-        ClockFace.STACKED -> R.layout.widget_sundial_stacked
         ClockFace.ANALOG -> R.layout.widget_sundial_analog
-        ClockFace.DIGITAL, ClockFace.MOON -> R.layout.widget_sundial
+        ClockFace.DIGITAL, ClockFace.STACKED, ClockFace.MOON -> R.layout.widget_sundial
     }
 
     private fun RemoteViews.applyAnalog(frame: Frame, dialDp: Float, density: Float) {
@@ -145,70 +155,44 @@ object SundialWidgetUpdater {
     }
 
     private fun RemoteViews.applyDigital(frame: Frame, dialDp: Float) {
-        showTime(R.id.widget_date, TIME_VIEWS, frame, dialDp, SundialRenderer.TIME_TEXT)
+        setViewVisibility(R.id.widget_text_block, View.VISIBLE)
+        val index = variantIndex(frame.style)
+        for ((i, id) in TIME_VIEWS.withIndex()) styleTime(id, i == index, frame, dialDp)
         setViewVisibility(R.id.widget_date, View.VISIBLE)
-        setViewPadding(R.id.widget_text_block, 0, 0, 0, 0)
-    }
-
-    /** The moon face carries no text at all: the drawn disc is the whole face. */
-    private fun RemoteViews.applyMoon() {
-        for (id in TIME_VIEWS) setViewVisibility(id, View.GONE)
-        setViewVisibility(R.id.widget_date, View.GONE)
-        setViewPadding(R.id.widget_text_block, 0, 0, 0, 0)
-    }
-
-    private fun RemoteViews.applyStacked(frame: Frame, dialDp: Float) {
-        // One view holding both lines, so the four digits read as a single block with no date.
-        val index = variantIndex(frame.style)
-        for ((i, id) in STACK_VIEWS.withIndex()) styleTime(id, i == index, frame, dialDp, SundialRenderer.STACKED_TEXT)
-        setViewPadding(R.id.widget_text_block, 0, 0, 0, 0)
-    }
-
-    private fun RemoteViews.showTime(dateId: Int, views: List<Int>, frame: Frame, dialDp: Float, fraction: Float) {
-        val index = variantIndex(frame.style)
-        for ((i, id) in views.withIndex()) styleTime(id, i == index, frame, dialDp, fraction)
-        setTextColor(dateId, frame.textStyle.date)
+        setTextColor(R.id.widget_date, frame.textStyle.date)
         setTextViewTextSize(
-            dateId, TypedValue.COMPLEX_UNIT_SP,
+            R.id.widget_date, TypedValue.COMPLEX_UNIT_SP,
             (dialDp * SundialRenderer.DATE_TEXT).coerceAtLeast(MIN_DATE_SP),
         )
     }
 
+    /** For the faces whose middle is drawn, not laid out: the moon, and the bitmap digits. */
+    private fun RemoteViews.hideText() {
+        setViewVisibility(R.id.widget_text_block, View.GONE)
+        // Also hidden one by one, so a TextClock behind a gone parent stops ticking.
+        for (id in TIME_VIEWS) setViewVisibility(id, View.GONE)
+        setViewVisibility(R.id.widget_date, View.GONE)
+    }
+
     /** Shows or hides one typeface variant, and styles it if it is the visible one. */
-    private fun RemoteViews.styleTime(id: Int, visible: Boolean, frame: Frame, dialDp: Float, fraction: Float) {
+    private fun RemoteViews.styleTime(id: Int, visible: Boolean, frame: Frame, dialDp: Float) {
         setViewVisibility(id, if (visible) View.VISIBLE else View.GONE)
         if (!visible) return
         setTextColor(id, frame.textStyle.time)
-        setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, (dialDp * fraction).coerceAtLeast(MIN_TIME_SP))
-        // Stretch and tracking are remotable, so these need no extra views.
-        setFloat(id, "setTextScaleX", stretchFor(frame.style.typeface))
-        setFloat(id, "setLetterSpacing", trackingFor(frame.style.typeface))
+        setTextViewTextSize(
+            id, TypedValue.COMPLEX_UNIT_SP,
+            (dialDp * SundialRenderer.TIME_TEXT).coerceAtLeast(MIN_TIME_SP),
+        )
+        // Cleared explicitly: a launcher reapplies actions to the view it already has, so
+        // a stretch set by an older version of the app would otherwise stick.
+        setFloat(id, "setTextScaleX", 1f)
+        setFloat(id, "setLetterSpacing", 0f)
     }
 
-    /**
-     * Index into the per-typeface view lists, which run regular/bold for each family.
-     * Condensed reuses the modern views and narrows them with setTextScaleX.
-     */
+    /** Index into [TIME_VIEWS], which runs regular/bold for each of the two system families. */
     private fun variantIndex(style: SundialStyle): Int {
-        val family = when (style.typeface) {
-            // Wide reuses the modern views and stretches them with setTextScaleX, because a
-            // bundled @font/ resource does not apply when the launcher inflates our RemoteViews.
-            ClockTypeface.MODERN, ClockTypeface.CONDENSED, ClockTypeface.WIDE -> 0
-            ClockTypeface.CLASSIC -> 1
-        }
+        val family = if (style.typeface == ClockTypeface.CLASSIC) 1 else 0
         return family * 2 + if (style.weight == ClockWeight.BOLD) 1 else 0
-    }
-
-    private fun stretchFor(typeface: ClockTypeface): Float = when (typeface) {
-        ClockTypeface.CONDENSED -> 0.82f
-        ClockTypeface.WIDE -> 1.18f
-        else -> 1f
-    }
-
-    private fun trackingFor(typeface: ClockTypeface): Float = when (typeface) {
-        ClockTypeface.WIDE -> -0.04f
-        ClockTypeface.CONDENSED -> -0.01f
-        else -> 0f
     }
 
     private fun dpToPx(dp: Float, density: Float): Int =
@@ -220,11 +204,6 @@ object SundialWidgetUpdater {
     private val TIME_VIEWS = listOf(
         R.id.time_modern_regular, R.id.time_modern_bold,
         R.id.time_classic_regular, R.id.time_classic_bold,
-    )
-
-    private val STACK_VIEWS = listOf(
-        R.id.stack_modern_regular, R.id.stack_modern_bold,
-        R.id.stack_classic_regular, R.id.stack_classic_bold,
     )
 
     /** The analog hands are rendered at this multiple of the dial, then scaled by the clock view. */

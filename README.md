@@ -20,6 +20,7 @@ The app behind it shows the same dial with today's sun and moon in full, and kee
 - **24-hour dial** — midnight at the bottom, noon at the top. The daylight track runs from today's real sunrise to sunset; the thin bar extends it to astronomical dawn and dusk (−18°), plain by default or, optionally, fading through the civil, nautical and astronomical twilights; the night stays blank. The sun is filled while above the horizon.
 - **Real sun and moon times** — computed on-device (NOAA for the sun, Meeus' lunar theory for the moon) from your approximate location, or a city you choose, and recomputed for the current date at every refresh. No network, no accounts.
 - **Material You** — reads the system's dynamic colour palette, follows light/dark, and rounds to the launcher's corner radius. Or pick a fixed hue preset.
+- **Four clock faces** — digital, a stacked 2x2 of big overlapping digits, analog hands, or just tonight's moon. The digits come in five typefaces: two system families plus Modak, Sour Gummy and Comic Neue, bundled and subset to the glyphs a clock needs.
 - **Your style** — five looks (Pillow, Bold, Line, High contrast, Beads), ten background shapes (Material You cookies, clover, sunny, burst, circle, squircle, or none), sun-at-night as outline / moon / hidden, optional night sparkles.
 - **A home screen** with the live dial, today's sunrise, sunset, daylight length and all three twilights, plus the moon's phase, how much of it is lit, and when it rises and sets.
 - **Shortcuts** — tapping the widget opens the app, and the two buttons go straight to your clock app's alarms and timers. All three are configurable, and can point at any app instead, or at nothing.
@@ -102,6 +103,7 @@ Notes worth knowing:
 - Inexact alarms are batched by the system within 75 % of their interval, so a tick can land up to ~11 minutes late. That is invisible on a 24-hour dial; the digital time is unaffected.
 - The update interval is a single constant, `SundialUpdateScheduler.UPDATE_INTERVAL_MS`.
 - The moon maths is checked against [PyEphem](https://rhodesmill.org/pyephem/): rise and set agree to within 15 seconds, illumination to within 0.25 percentage points.
+- A `@font/` resource does not survive the launcher inflating our RemoteViews, so the three bundled faces are painted into the bitmap instead. Those faces give up the free TextClock tick and redraw once a minute, on the same non-wakeup alarm.
 - Alarms and timers are opened with the platform's own `ACTION_SHOW_ALARMS` and `ACTION_SHOW_TIMERS`, so they work with whichever clock app is installed.
 
 ## Privacy
@@ -121,8 +123,15 @@ still has to be done by hand in the Play Console.
 
 ## Status
 
-Live on Google Play as [0.4.0](https://play.google.com/store/apps/details?id=com.roberrini.sundial). Works well; the visual design is still being tuned.
+Live on Google Play as [0.4.0](https://play.google.com/store/apps/details?id=com.roberrini.sundial); 0.5.0 is in the works. Works well; the visual design is still being tuned.
 
 ## License
 
 [MIT](LICENSE)
+
+The three bundled typefaces are not mine. [Modak](https://fonts.google.com/specimen/Modak)
+(Ek Type), [Sour Gummy](https://fonts.google.com/specimen/Sour+Gummy) and
+[Comic Neue](https://fonts.google.com/specimen/Comic+Neue) are all under the SIL Open Font
+License 1.1; the full text ships with the app, in
+[`app/src/main/assets/fonts/OFL.txt`](app/src/main/assets/fonts/OFL.txt). Each is subset to
+the digits and colon a clock needs, which is why three display faces come to 13 kB.
