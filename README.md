@@ -7,6 +7,10 @@ Instead of hands, a 24-hour dial shows today's sun: an arc from sunrise to sunse
 The app behind it shows the same dial with today's sun and moon in full, and keeps shortcuts to your clock.
 
 <p align="center">
+  <a href="https://play.google.com/store/apps/details?id=com.roberrini.sundial"><img src="https://img.shields.io/badge/Google%20Play-Download-01875f?logo=googleplay&logoColor=white&style=for-the-badge" alt="Get Sundial on Google Play"></a>
+</p>
+
+<p align="center">
   <img src="docs/widget-light.png" width="300" alt="Sundial widget, light theme">
   <img src="docs/widget-dark.png" width="300" alt="Sundial widget, dark theme">
 </p>
@@ -33,8 +37,14 @@ The app behind it shows the same dial with today's sun and moon in full, and kee
 
 ## Install
 
-Download [`Sundial-0.3.1.apk`](Sundial-0.3.1.apk) and open it on your phone. Android will
-ask you to allow installs from whichever app you opened it with.
+**[Get it on Google Play](https://play.google.com/store/apps/details?id=com.roberrini.sundial)** — the easiest route, and it keeps itself updated.
+
+Or build it yourself from this repo, or grab the signed APK below and open it on your
+phone; Android will ask you to allow installs from whichever app you opened it with. The
+APK is the same build that goes to Play, and it is free either way — the Play listing
+charges for the convenience, not the software, which stays MIT-licensed here.
+
+- [`Sundial-0.4.0.apk`](Sundial-0.4.0.apk)
 
 On first launch the app asks for approximate location, so it can work out your sunrise and
 sunset. Decline and you can pick a city from a built-in list instead — either way nothing
@@ -111,7 +121,7 @@ still has to be done by hand in the Play Console.
 
 ## Status
 
-Early (0.3.1). Works, but the visual design is still being tuned.
+Live on Google Play as [0.4.0](https://play.google.com/store/apps/details?id=com.roberrini.sundial). Works well; the visual design is still being tuned.
 
 ## License
 
