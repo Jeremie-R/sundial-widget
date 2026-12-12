@@ -15,7 +15,11 @@ enum class ClockFace(@param:StringRes val label: Int) {
     ANALOG(R.string.face_analog),
 
     /** Tonight's moon, filling the middle. No time or date. */
-    MOON(R.string.face_moon);
+    MOON(R.string.face_moon),
+
+    /** Nothing in the middle: just the dial, the sun path and the sun. */
+    NONE(R.string.face_none),
+    ;
 
     /** Whether this face shows digits, and so takes the typeface options. */
     val isDigital: Boolean get() = this == DIGITAL || this == STACKED

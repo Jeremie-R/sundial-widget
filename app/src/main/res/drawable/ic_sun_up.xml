@@ -1,0 +1,17 @@
+<!-- Sunrise: a half sun on the horizon, with the arrow going up. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?attr/colorPrimary">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M12,2.6l3.4,3.9h-2.2v3.1h-2.4V6.5H8.6z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M6,19.4a6,6 0 0,1 12,0z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M2.5,19.4h19v2h-19z" />
+</vector>

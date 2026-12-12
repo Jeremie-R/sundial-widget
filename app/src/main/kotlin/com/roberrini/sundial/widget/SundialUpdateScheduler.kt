@@ -31,8 +31,16 @@ object SundialUpdateScheduler {
     /** Cadence for the faces that draw their own digits; they have to keep up with the clock. */
     val MINUTE_INTERVAL_MS: Long = TimeUnit.MINUTES.toMillis(1)
 
-    fun intervalFor(context: Context): Long =
-        if (AppearanceSettings.style(context).drawsTimeInBitmap) MINUTE_INTERVAL_MS else UPDATE_INTERVAL_MS
+    /**
+     * One alarm serves every size, so the fastest placed widget sets the pace. A size
+     * that isn't on a home screen doesn't get a say.
+     */
+    fun intervalFor(context: Context): Long {
+        val needsMinutes = WidgetSize.entries.any { size ->
+            size.ids(context).isNotEmpty() && AppearanceSettings.style(context, size).drawsTimeInBitmap
+        }
+        return if (needsMinutes) MINUTE_INTERVAL_MS else UPDATE_INTERVAL_MS
+    }
 
     fun schedule(context: Context) {
         val alarmManager = context.getSystemService(AlarmManager::class.java)
@@ -55,8 +63,10 @@ object SundialUpdateScheduler {
     }
 
     private fun tickPendingIntent(context: Context): PendingIntent {
+        // Always the medium provider, whichever sizes are placed: it is the component
+        // the existing alarms already name, and its tick re-renders every size.
         val intent = Intent(context, SundialWidgetProvider::class.java)
-            .setAction(SundialWidgetProvider.ACTION_TICK)
+            .setAction(BaseSundialProvider.ACTION_TICK)
         return PendingIntent.getBroadcast(
             context,
             REQUEST_CODE,

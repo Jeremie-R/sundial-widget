@@ -47,6 +47,7 @@
             </intent-filter>
         </activity>
 
+        <!-- 2x2 and up: the dial with a clock in it. Also the target of the tick alarm. -->
         <receiver
             android:name=".widget.SundialWidgetProvider"
             android:exported="true"
@@ -57,6 +58,19 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/sundial_widget_info" />
+        </receiver>
+
+        <!-- 1x1: the sun path on its own, with its own saved appearance. -->
+        <receiver
+            android:name=".widget.SundialSmallWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_small_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/sundial_widget_small_info" />
         </receiver>
 
         <!-- System broadcasts reach non-exported receivers; keeps the surface minimal. -->

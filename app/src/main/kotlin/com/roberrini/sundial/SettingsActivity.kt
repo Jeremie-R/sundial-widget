@@ -35,8 +35,8 @@ import com.roberrini.sundial.settings.AppearanceUi
 import com.roberrini.sundial.sun.DaySpan
 import com.roberrini.sundial.sun.SunTimesProvider
 import com.roberrini.sundial.util.DayTimeFormat
-import com.roberrini.sundial.widget.SundialWidgetProvider
 import com.roberrini.sundial.widget.SundialWidgetUpdater
+import com.roberrini.sundial.widget.WidgetSize
 import java.util.Locale
 
 /**
@@ -93,6 +93,8 @@ class SettingsActivity : AppCompatActivity() {
         appearance = AppearanceUi(this, findViewById(android.R.id.content)) {
             SundialWidgetUpdater.updateAll(this)
         }
+        // Reached from a widget's own "reconfigure": start on that widget's size.
+        if (isConfigureFlow) appearance.show(configuredSize())
 
         locDevice.setOnClickListener { useDeviceLocation() }
         locCity.setOnClickListener { pickCity() }
@@ -103,8 +105,9 @@ class SettingsActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.done).setOnClickListener { save() }
         findViewById<Button>(R.id.add_widget).apply {
+            // In the configure flow the widget is already being placed.
             visibility = if (isConfigureFlow) View.GONE else View.VISIBLE
-            setOnClickListener { requestPinWidget() }
+            setOnClickListener { requestPinWidget(appearance.size) }
         }
 
         refreshLocationUi()
@@ -123,6 +126,13 @@ class SettingsActivity : AppCompatActivity() {
 
     private val isConfigureFlow: Boolean
         get() = appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID
+
+    /** Which size the widget being configured is, so the rows open on the right one. */
+    private fun configuredSize(): WidgetSize {
+        val provider = AppWidgetManager.getInstance(this).getAppWidgetInfo(appWidgetId)?.provider
+            ?: return WidgetSize.MEDIUM
+        return WidgetSize.entries.firstOrNull { it.provider.name == provider.className } ?: WidgetSize.MEDIUM
+    }
 
     // ---- Location ----
 
@@ -328,9 +338,9 @@ class SettingsActivity : AppCompatActivity() {
         finish()
     }
 
-    private fun requestPinWidget() {
+    private fun requestPinWidget(size: WidgetSize) {
         val manager = AppWidgetManager.getInstance(this)
-        val provider = ComponentName(this, SundialWidgetProvider::class.java)
+        val provider = ComponentName(this, size.provider)
         if (manager.isRequestPinAppWidgetSupported) {
             manager.requestPinAppWidget(provider, null, null)
         } else {

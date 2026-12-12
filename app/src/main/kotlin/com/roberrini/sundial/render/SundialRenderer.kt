@@ -378,7 +378,7 @@ object SundialRenderer {
             when (style.face) {
                 ClockFace.ANALOG -> drawPreviewHands()
                 ClockFace.STACKED -> drawStack(text.hour + text.minute, family, ts)
-                ClockFace.MOON -> Unit
+                ClockFace.MOON, ClockFace.NONE -> Unit
                 ClockFace.DIGITAL -> {
                     val time = paint(TIME_TEXT, ts.time, family)
                     // A bundled display face runs much wider than Roboto at the same point

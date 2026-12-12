@@ -3,7 +3,6 @@ package com.roberrini.sundial.widget
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.graphics.drawable.Icon
-import android.content.ComponentName
 import android.content.Context
 import android.util.Log
 import android.util.SizeF
@@ -35,6 +34,9 @@ import kotlin.math.roundToInt
  * reports for each instance, renders a bitmap per size and hands it to the ImageView in
  * the widget layout.
  *
+ * Each [WidgetSize] has its own saved appearance, so the work is done per size: all of
+ * one size's instances share a [Frame], since they draw the same picture.
+ *
  * Where the digits are one of the two system families, they are a TextClock in the
  * layout and tick on their own inside the launcher, so the alarm only has to move the
  * sun. The bundled fonts and the stacked face are painted into the bitmap instead — see
@@ -42,19 +44,32 @@ import kotlin.math.roundToInt
  */
 object SundialWidgetUpdater {
 
-    /** Re-render every instance of the widget; safe to call from any receiver. */
+    /** Whether any widget of any size is on a home screen. */
+    fun anyPlaced(context: Context): Boolean = WidgetSize.entries.any { it.ids(context).isNotEmpty() }
+
+    /** Re-render every widget of every size; safe to call from any receiver. */
     fun updateAll(context: Context) {
         val manager = AppWidgetManager.getInstance(context)
-        val ids = manager.getAppWidgetIds(ComponentName(context, SundialWidgetProvider::class.java))
-        update(context, manager, ids)
-        // The face may have changed to or from one that needs a minute tick.
-        if (ids.isNotEmpty()) SundialUpdateScheduler.schedule(context)
+        var placed = false
+        for (size in WidgetSize.entries) {
+            val ids = size.ids(context)
+            if (ids.isEmpty()) continue
+            placed = true
+            update(context, manager, ids, size)
+        }
+        // A face may have changed to or from one that needs a minute tick.
+        if (placed) SundialUpdateScheduler.schedule(context)
     }
 
-    fun update(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
+    fun update(
+        context: Context,
+        manager: AppWidgetManager,
+        appWidgetIds: IntArray,
+        size: WidgetSize = WidgetSize.MEDIUM,
+    ) {
         if (appWidgetIds.isEmpty()) return
         val colors = AppearanceSettings.colors(context)
-        val style = AppearanceSettings.style(context)
+        val style = AppearanceSettings.style(context, size)
         val frame = Frame(
             progress = DayProgress.now(),
             sunTimes = SunTimesProvider.today(context),
@@ -68,7 +83,7 @@ object SundialWidgetUpdater {
         for (id in appWidgetIds) {
             manager.updateAppWidget(id, buildRemoteViews(context, manager, id, frame))
         }
-        Log.d(TAG, "Rendered ${appWidgetIds.size} widget(s) at progress=${frame.progress} sun=${frame.sunTimes}")
+        Log.d(TAG, "Rendered ${appWidgetIds.size} ${size.name.lowercase()} widget(s) at progress=${frame.progress}")
     }
 
     /** Everything about "now" that is the same for every widget instance and size. */
@@ -132,6 +147,8 @@ object SundialWidgetUpdater {
             setImageViewBitmap(R.id.widget_dial, bitmap)
             when {
                 style.face == ClockFace.ANALOG -> applyAnalog(frame, dialDp, density)
+                // The dial-only layout has no text views to hide in the first place.
+                style.face == ClockFace.NONE -> Unit
                 // The digits are already in the bitmap; nothing is left for the layout.
                 style.drawsTimeInBitmap -> hideText()
                 style.face == ClockFace.MOON -> hideText()
@@ -143,6 +160,7 @@ object SundialWidgetUpdater {
 
     private fun layoutFor(face: ClockFace): Int = when (face) {
         ClockFace.ANALOG -> R.layout.widget_sundial_analog
+        ClockFace.NONE -> R.layout.widget_sundial_dial
         ClockFace.DIGITAL, ClockFace.STACKED, ClockFace.MOON -> R.layout.widget_sundial
     }
 

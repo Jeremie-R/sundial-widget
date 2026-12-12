@@ -12,6 +12,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.roberrini.sundial.R
@@ -29,12 +30,17 @@ import com.roberrini.sundial.render.SundialColors
 import com.roberrini.sundial.render.SundialRenderer
 import com.roberrini.sundial.render.SundialStyle
 import com.roberrini.sundial.render.TwilightBar
+import com.roberrini.sundial.widget.WidgetSize
 import kotlin.math.roundToInt
 
 /**
- * The appearance section of the settings screen: a live preview plus pickers for look,
- * background shape, colours, theme, and the night details. Thumbnails are rendered by
- * [SundialRenderer] itself, so what's shown is what the widget will draw.
+ * The appearance section of the settings screen: a size switch, a live preview of that
+ * size, and the pickers for look, background shape, clock and night details. Thumbnails
+ * are rendered by [SundialRenderer] itself, so what's shown is what the widget will draw.
+ *
+ * One set of rows serves every [WidgetSize]; [size] says which one they are editing, and
+ * everything re-reads from it on [refresh]. The palette and the theme are app-wide and
+ * live in their own card, so they are not switched with the size.
  */
 class AppearanceUi(
     private val activity: AppCompatActivity,
@@ -42,7 +48,14 @@ class AppearanceUi(
     private val onChanged: () -> Unit,
 ) {
     private val context: Context get() = activity
+
+    /** Which widget the rows are editing. */
+    var size: WidgetSize = WidgetSize.MEDIUM
+        private set
+
     private val preview: ImageView = root.findViewById(R.id.appearance_preview)
+    private val sizeHint: TextView = root.findViewById(R.id.size_hint)
+    private val sizeSwitch: MaterialButtonToggleGroup = root.findViewById(R.id.size_switch)
     private val rowLook = Row(root.findViewById(R.id.row_look), R.string.row_style) { pickLook() }
     private val rowShape = Row(root.findViewById(R.id.row_shape), R.string.row_shape) { pickShape() }
     private val rowHue = Row(root.findViewById(R.id.row_hue), R.string.row_hue) { pickHue() }
@@ -60,37 +73,57 @@ class AppearanceUi(
 
     init {
         sparkles.setOnCheckedChangeListener { _, checked ->
-            if (checked != AppearanceSettings.style(context).sparkles) {
-                AppearanceSettings.setSparkles(context, checked)
+            if (checked != style().sparkles) {
+                AppearanceSettings.setSparkles(context, size, checked)
                 changed()
             }
         }
+        sizeSwitch.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            size = if (checkedId == R.id.size_small) WidgetSize.SMALL else WidgetSize.MEDIUM
+            refresh()
+        }
+        show(WidgetSize.MEDIUM)
+    }
+
+    /** Point the rows at one size; the switch follows, which drives [refresh]. */
+    fun show(size: WidgetSize) {
+        sizeSwitch.check(if (size == WidgetSize.SMALL) R.id.size_small else R.id.size_medium)
     }
 
     fun refresh() {
-        val style = AppearanceSettings.style(context)
+        val style = style()
         rowLook.value(context.getString(style.look.label))
         rowShape.value(context.getString(style.shape.label))
         rowHue.value(context.getString(AppearanceSettings.huePreset(context).label))
         rowTheme.value(context.getString(AppearanceSettings.themeMode(context).label))
         rowFace.value(context.getString(style.face.label))
+        // A single cell has no room for a clock, so that whole group of rows goes away.
+        rowFace.show(size.showsClock)
         // Sub-options belong to one face each, so the list only shows what applies.
         rowTypeface.value(context.getString(style.typeface.label))
-        rowTypeface.show(style.face.isDigital)
+        rowTypeface.show(size.showsClock && style.face.isDigital)
         rowWeight.value(context.getString(style.weight.label))
         // Modak and Comic Neue Light ship in one style each, so there is nothing to choose.
-        rowWeight.show(style.face.isDigital && style.typeface.hasWeights)
+        rowWeight.show(size.showsClock && style.face.isDigital && style.typeface.hasWeights)
         rowHands.value(context.getString(style.handWeight.label))
-        rowHands.show(style.face == ClockFace.ANALOG)
+        rowHands.show(size.showsClock && style.face == ClockFace.ANALOG)
         rowStackColors.value(context.getString(style.stackColors.label))
-        rowStackColors.show(style.face == ClockFace.STACKED)
+        rowStackColors.show(size.showsClock && style.face == ClockFace.STACKED)
         rowMoonStyle.value(context.getString(style.moonStyle.label))
-        rowMoonStyle.show(style.face == ClockFace.MOON)
+        rowMoonStyle.show(size.showsClock && style.face == ClockFace.MOON)
         rowTwilight.value(context.getString(style.twilightBar.label))
         rowNight.value(context.getString(style.nightSun.label))
         sparkles.isChecked = style.sparkles
-        preview.setImageBitmap(renderSample(dp(PREVIEW_DP), style, AppearanceSettings.colors(context)))
+
+        sizeHint.setText(size.hint)
+        // The preview is drawn at the size's own share of the screen, so a 1x1 looks like one.
+        val px = dp(size.previewDp)
+        preview.layoutParams = preview.layoutParams.apply { width = px; height = px }
+        preview.setImageBitmap(renderSample(px, style, AppearanceSettings.colors(context)))
     }
+
+    private fun style(): SundialStyle = AppearanceSettings.style(context, size)
 
     private fun changed() {
         refresh()
@@ -100,25 +133,25 @@ class AppearanceUi(
     // ---- pickers ----
 
     private fun pickLook() {
-        val style = AppearanceSettings.style(context)
+        val style = style()
         val colors = AppearanceSettings.colors(context)
         val options = Look.entries.map { look ->
             Thumb(context.getString(look.label), renderSample(dp(THUMB_DP), style.copy(look = look), colors), look == style.look)
         }
-        gridDialog(R.string.row_style, options) { AppearanceSettings.setLook(context, Look.entries[it]); changed() }
+        gridDialog(R.string.row_style, options) { AppearanceSettings.setLook(context, size, Look.entries[it]); changed() }
     }
 
     private fun pickFace() {
-        val style = AppearanceSettings.style(context)
+        val style = style()
         val colors = AppearanceSettings.colors(context)
         val options = ClockFace.entries.map { face ->
             Thumb(context.getString(face.label), renderSample(dp(THUMB_DP), style.copy(face = face), colors), face == style.face)
         }
-        gridDialog(R.string.row_face, options) { AppearanceSettings.setFace(context, ClockFace.entries[it]); changed() }
+        gridDialog(R.string.row_face, options) { AppearanceSettings.setFace(context, size, ClockFace.entries[it]); changed() }
     }
 
     private fun pickTypeface() {
-        val style = AppearanceSettings.style(context)
+        val style = style()
         val colors = AppearanceSettings.colors(context)
         val options = ClockTypeface.entries.map { typeface ->
             Thumb(
@@ -127,21 +160,23 @@ class AppearanceUi(
                 typeface == style.typeface,
             )
         }
-        gridDialog(R.string.row_typeface, options) { AppearanceSettings.setTypeface(context, ClockTypeface.entries[it]); changed() }
+        gridDialog(R.string.row_typeface, options) {
+            AppearanceSettings.setTypeface(context, size, ClockTypeface.entries[it]); changed()
+        }
     }
 
     private fun pickWeight() = choiceDialog(
         R.string.row_weight, ClockWeight.entries.map { context.getString(it.label) },
-        ClockWeight.entries.indexOf(AppearanceSettings.style(context).weight),
-    ) { AppearanceSettings.setWeight(context, ClockWeight.entries[it]); changed() }
+        ClockWeight.entries.indexOf(style().weight),
+    ) { AppearanceSettings.setWeight(context, size, ClockWeight.entries[it]); changed() }
 
     private fun pickHands() = choiceDialog(
         R.string.row_hands, HandWeight.entries.map { context.getString(it.label) },
-        HandWeight.entries.indexOf(AppearanceSettings.style(context).handWeight),
-    ) { AppearanceSettings.setHandWeight(context, HandWeight.entries[it]); changed() }
+        HandWeight.entries.indexOf(style().handWeight),
+    ) { AppearanceSettings.setHandWeight(context, size, HandWeight.entries[it]); changed() }
 
     private fun pickStackColors() {
-        val style = AppearanceSettings.style(context)
+        val style = style()
         val colors = AppearanceSettings.colors(context)
         val options = StackColors.entries.map { stack ->
             Thumb(
@@ -151,22 +186,22 @@ class AppearanceUi(
             )
         }
         gridDialog(R.string.row_stack_colors, options) {
-            AppearanceSettings.setStackColors(context, StackColors.entries[it]); changed()
+            AppearanceSettings.setStackColors(context, size, StackColors.entries[it]); changed()
         }
     }
 
     private fun pickMoonStyle() = choiceDialog(
         R.string.row_moon_style, MoonStyle.entries.map { context.getString(it.label) },
-        MoonStyle.entries.indexOf(AppearanceSettings.style(context).moonStyle),
-    ) { AppearanceSettings.setMoonStyle(context, MoonStyle.entries[it]); changed() }
+        MoonStyle.entries.indexOf(style().moonStyle),
+    ) { AppearanceSettings.setMoonStyle(context, size, MoonStyle.entries[it]); changed() }
 
     private fun pickShape() {
-        val style = AppearanceSettings.style(context)
+        val style = style()
         val colors = AppearanceSettings.colors(context)
         val options = Shape.entries.map { shape ->
             Thumb(context.getString(shape.label), renderSample(dp(THUMB_DP), style.copy(shape = shape), colors), shape == style.shape)
         }
-        gridDialog(R.string.row_shape, options) { AppearanceSettings.setShape(context, Shape.entries[it]); changed() }
+        gridDialog(R.string.row_shape, options) { AppearanceSettings.setShape(context, size, Shape.entries[it]); changed() }
     }
 
     private fun pickHue() {
@@ -204,13 +239,13 @@ class AppearanceUi(
 
     private fun pickTwilightBar() = choiceDialog(
         R.string.row_twilight, TwilightBar.entries.map { context.getString(it.label) },
-        TwilightBar.entries.indexOf(AppearanceSettings.style(context).twilightBar),
-    ) { AppearanceSettings.setTwilightBar(context, TwilightBar.entries[it]); changed() }
+        TwilightBar.entries.indexOf(style().twilightBar),
+    ) { AppearanceSettings.setTwilightBar(context, size, TwilightBar.entries[it]); changed() }
 
     private fun pickNightSun() = choiceDialog(
         R.string.row_night, NightSun.entries.map { context.getString(it.label) },
-        NightSun.entries.indexOf(AppearanceSettings.style(context).nightSun),
-    ) { AppearanceSettings.setNightSun(context, NightSun.entries[it]); changed() }
+        NightSun.entries.indexOf(style().nightSun),
+    ) { AppearanceSettings.setNightSun(context, size, NightSun.entries[it]); changed() }
 
     private fun choiceDialog(title: Int, labels: List<String>, checked: Int, onPick: (Int) -> Unit) {
         MaterialAlertDialogBuilder(context)
@@ -266,7 +301,6 @@ class AppearanceUi(
     }
 
     private companion object {
-        const val PREVIEW_DP = 176f
         const val THUMB_DP = 96f
     }
 }

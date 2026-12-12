@@ -2,15 +2,23 @@ package com.roberrini.sundial.widget
 
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 
-class SundialWidgetProvider : AppWidgetProvider() {
+/**
+ * Shared behaviour for every size of the widget. One provider is declared per
+ * [WidgetSize], because that is how the launcher's own picker offers them: a 2x2 clock and
+ * a 1x1 dial are two entries, and the user can place either or both.
+ *
+ * The update alarm is a single one for the whole app, so the tick — which only the medium
+ * provider receives, since that is the component the alarm's PendingIntent names —
+ * re-renders every size.
+ */
+abstract class BaseSundialProvider(private val size: WidgetSize) : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        SundialWidgetUpdater.update(context, appWidgetManager, appWidgetIds)
+        SundialWidgetUpdater.update(context, appWidgetManager, appWidgetIds, size)
         // Idempotent: also recovers the alarm if it was ever dropped (e.g. after a force-stop).
         SundialUpdateScheduler.schedule(context)
     }
@@ -22,7 +30,7 @@ class SundialWidgetProvider : AppWidgetProvider() {
         newOptions: Bundle,
     ) {
         // The user resized the widget: re-render bitmaps for the new sizes.
-        SundialWidgetUpdater.update(context, appWidgetManager, intArrayOf(appWidgetId))
+        SundialWidgetUpdater.update(context, appWidgetManager, intArrayOf(appWidgetId), size)
     }
 
     override fun onEnabled(context: Context) {
@@ -30,7 +38,8 @@ class SundialWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onDisabled(context: Context) {
-        SundialUpdateScheduler.cancel(context)
+        // Only the last widget of *any* size should stop the clock.
+        if (!SundialWidgetUpdater.anyPlaced(context)) SundialUpdateScheduler.cancel(context)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -42,14 +51,12 @@ class SundialWidgetProvider : AppWidgetProvider() {
     }
 
     private fun onTick(context: Context) {
-        val manager = AppWidgetManager.getInstance(context)
-        val ids = manager.getAppWidgetIds(ComponentName(context, SundialWidgetProvider::class.java))
-        if (ids.isEmpty()) {
+        if (!SundialWidgetUpdater.anyPlaced(context)) {
             // Nothing left to draw (e.g. onDisabled was missed): stop ticking.
             SundialUpdateScheduler.cancel(context)
             return
         }
-        SundialWidgetUpdater.update(context, manager, ids)
+        SundialWidgetUpdater.updateAll(context)
     }
 
     companion object {
@@ -57,3 +64,9 @@ class SundialWidgetProvider : AppWidgetProvider() {
         const val ACTION_TICK = "com.roberrini.sundial.action.TICK"
     }
 }
+
+/** 2x2 and up: the dial with a clock in it. */
+class SundialWidgetProvider : BaseSundialProvider(WidgetSize.MEDIUM)
+
+/** 1x1: the sun path on its own. */
+class SundialSmallWidgetProvider : BaseSundialProvider(WidgetSize.SMALL)

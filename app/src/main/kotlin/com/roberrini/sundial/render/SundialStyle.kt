@@ -65,6 +65,6 @@ data class SundialStyle(
         get() = when (face) {
             ClockFace.STACKED -> true
             ClockFace.DIGITAL -> typeface.custom
-            ClockFace.ANALOG, ClockFace.MOON -> false
+            ClockFace.ANALOG, ClockFace.MOON, ClockFace.NONE -> false
         }
 }

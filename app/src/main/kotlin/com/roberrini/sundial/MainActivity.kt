@@ -3,7 +3,6 @@ package com.roberrini.sundial
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
@@ -34,6 +33,9 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var dial: ImageView
     private lateinit var location: TextView
+    private lateinit var sunrise: TextView
+    private lateinit var sunset: TextView
+    private lateinit var daylight: TextView
     private lateinit var moonIcon: ImageView
     private lateinit var moonPhase: TextView
     private lateinit var moonIllumination: TextView
@@ -47,13 +49,16 @@ class MainActivity : AppCompatActivity() {
 
         dial = findViewById(R.id.dial)
         location = findViewById(R.id.location)
+        sunrise = findViewById(R.id.sunrise_value)
+        sunset = findViewById(R.id.sunset_value)
+        daylight = findViewById(R.id.daylight_value)
         moonIcon = findViewById(R.id.moon_icon)
         moonPhase = findViewById(R.id.moon_phase)
         moonIllumination = findViewById(R.id.moon_illumination)
         primaryButton = findViewById(R.id.button_primary)
         secondaryButton = findViewById(R.id.button_secondary)
 
-        findViewById<Button>(R.id.button_settings).setOnClickListener { openSettings() }
+        findViewById<View>(R.id.button_settings).setOnClickListener { openSettings() }
         // The sun and moon need a location, and that's set in settings.
         location.setOnClickListener { openSettings() }
 
@@ -91,10 +96,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showSun(sun: SunTimes) {
-        val daylight = sun.daylight
-        infoRow(R.id.row_sunrise, R.string.info_sunrise, single(daylight, start = true))
-        infoRow(R.id.row_sunset, R.string.info_sunset, single(daylight, start = false))
-        infoRow(R.id.row_daylight, R.string.info_daylight, dayLength(daylight))
+        // Sunrise and sunset are what anyone opens this for, so they get the headline.
+        sunrise.text = single(sun.daylight, start = true)
+        sunset.text = single(sun.daylight, start = false)
+        daylight.text = dayLength(sun.daylight)
         infoRow(R.id.row_civil, R.string.info_civil, range(sun.civil))
         infoRow(R.id.row_nautical, R.string.info_nautical, range(sun.nautical))
         infoRow(R.id.row_astronomical, R.string.info_astronomical, range(sun.astronomical))
@@ -175,6 +180,6 @@ class MainActivity : AppCompatActivity() {
             is DaySpan.Between -> (span.end - span.start + 1f) % 1f
         }
         val minutes = (fraction * 1440).roundToInt()
-        return getString(R.string.info_duration, minutes / 60, minutes % 60)
+        return getString(R.string.info_daylight_value, minutes / 60, minutes % 60)
     }
 }

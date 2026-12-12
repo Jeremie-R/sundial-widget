@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  One section per subject, set apart by a rule rather than a box. The widgets section
+  holds the size switch, the preview and every style row, and swaps which size it is
+  editing in place: the rows are the same rows, so there is nothing to keep in sync
+  between two copies of them.
+-->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipToPadding="false"
     android:fillViewport="true"
     android:fitsSystemWindows="true">
 
@@ -9,146 +17,202 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:paddingStart="24dp"
+        android:paddingTop="20dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="28dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
             android:text="@string/settings_title"
             android:textAppearance="?attr/textAppearanceHeadlineMedium"
             android:textColor="?attr/colorOnSurface" />
 
-        <!-- Live preview of the widget as currently configured -->
-        <ImageView
-            android:id="@+id/appearance_preview"
-            android:layout_width="176dp"
-            android:layout_height="176dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="16dp"
-            android:contentDescription="@string/preview_description" />
+        <!-- Widgets: the size switch, a live preview, and this size's style -->
+        <LinearLayout style="@style/SundialSection">
 
-        <!-- Appearance -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/appearance_title"
-            android:textAppearance="?attr/textAppearanceTitleMedium"
-            android:textColor="?attr/colorOnSurface" />
+            <TextView
+                style="@style/SundialSectionTitle"
+                android:text="@string/widgets_title" />
 
-        <include android:id="@+id/row_look" layout="@layout/row_setting" />
-        <include android:id="@+id/row_shape" layout="@layout/row_setting" />
-        <include android:id="@+id/row_face" layout="@layout/row_setting" />
-        <include android:id="@+id/row_typeface" layout="@layout/row_setting" />
-        <include android:id="@+id/row_weight" layout="@layout/row_setting" />
-        <include android:id="@+id/row_hands" layout="@layout/row_setting" />
-        <include android:id="@+id/row_stack_colors" layout="@layout/row_setting" />
-        <include android:id="@+id/row_moon_style" layout="@layout/row_setting" />
-        <include android:id="@+id/row_hue" layout="@layout/row_setting" />
-        <include android:id="@+id/row_theme" layout="@layout/row_setting" />
-        <include android:id="@+id/row_twilight" layout="@layout/row_setting" />
-        <include android:id="@+id/row_night" layout="@layout/row_setting" />
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/size_switch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                app:selectionRequired="true"
+                app:singleSelection="true">
 
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/sparkles_switch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="52dp"
-            android:paddingStart="4dp"
-            android:paddingEnd="4dp"
-            android:text="@string/row_sparkles"
-            android:textAppearance="?attr/textAppearanceBodyLarge"
-            android:textColor="?attr/colorOnSurface" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/size_medium"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/size_medium" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/size_small"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/size_small" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="192dp"
+                android:layout_marginTop="16dp">
+
+                <ImageView
+                    android:id="@+id/appearance_preview"
+                    android:layout_width="176dp"
+                    android:layout_height="176dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/preview_description" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/size_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/add_widget"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="12dp"
+                android:text="@string/add_this_widget" />
+
+            <include android:id="@+id/row_look" layout="@layout/row_setting" />
+            <include android:id="@+id/row_shape" layout="@layout/row_setting" />
+            <include android:id="@+id/row_face" layout="@layout/row_setting" />
+            <include android:id="@+id/row_typeface" layout="@layout/row_setting" />
+            <include android:id="@+id/row_weight" layout="@layout/row_setting" />
+            <include android:id="@+id/row_hands" layout="@layout/row_setting" />
+            <include android:id="@+id/row_stack_colors" layout="@layout/row_setting" />
+            <include android:id="@+id/row_moon_style" layout="@layout/row_setting" />
+            <include android:id="@+id/row_twilight" layout="@layout/row_setting" />
+            <include android:id="@+id/row_night" layout="@layout/row_setting" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/sparkles_switch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="52dp"
+                android:text="@string/row_sparkles"
+                android:textAppearance="?attr/textAppearanceBodyLarge"
+                android:textColor="?attr/colorOnSurface" />
+        </LinearLayout>
+
+        <!-- Colour: one palette for the whole app -->
+        <com.google.android.material.divider.MaterialDivider style="@style/SundialRule" />
+
+        <LinearLayout style="@style/SundialSection">
+
+            <TextView
+                style="@style/SundialSectionTitle"
+                android:text="@string/colours_title" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="4dp"
+                android:text="@string/colours_hint"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <include android:id="@+id/row_hue" layout="@layout/row_setting" />
+            <include android:id="@+id/row_theme" layout="@layout/row_setting" />
+        </LinearLayout>
 
         <!-- Location -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/location_title"
-            android:textAppearance="?attr/textAppearanceTitleMedium"
-            android:textColor="?attr/colorOnSurface" />
+        <com.google.android.material.divider.MaterialDivider style="@style/SundialRule" />
 
-        <RadioGroup
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="vertical">
-
-            <RadioButton
-                android:id="@+id/loc_device"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="@string/loc_device" />
+        <LinearLayout style="@style/SundialSection">
 
             <TextView
-                android:id="@+id/loc_device_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="40dp"
-                android:layout_marginBottom="8dp"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant" />
+                style="@style/SundialSectionTitle"
+                android:text="@string/location_title" />
 
-            <RadioButton
-                android:id="@+id/loc_city"
+            <RadioGroup
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="@string/loc_city" />
+                android:layout_marginTop="8dp"
+                android:orientation="vertical">
+
+                <RadioButton
+                    android:id="@+id/loc_device"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="@string/loc_device" />
+
+                <TextView
+                    android:id="@+id/loc_device_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="40dp"
+                    android:layout_marginBottom="8dp"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <RadioButton
+                    android:id="@+id/loc_city"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="@string/loc_city" />
+
+                <TextView
+                    android:id="@+id/loc_city_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="40dp"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+            </RadioGroup>
 
             <TextView
-                android:id="@+id/loc_city_label"
+                android:id="@+id/sun_summary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="40dp"
+                android:layout_marginTop="12dp"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant" />
-        </RadioGroup>
-
-        <TextView
-            android:id="@+id/sun_summary"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorPrimary" />
+                android:textColor="?attr/colorPrimary" />
+        </LinearLayout>
 
         <!-- What the buttons and the widget open -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/actions_title"
-            android:textAppearance="?attr/textAppearanceTitleMedium"
-            android:textColor="?attr/colorOnSurface" />
+        <com.google.android.material.divider.MaterialDivider style="@style/SundialRule" />
 
-        <include android:id="@+id/row_widget_tap" layout="@layout/row_setting" />
-        <include android:id="@+id/row_button_primary" layout="@layout/row_setting" />
-        <include android:id="@+id/row_button_secondary" layout="@layout/row_setting" />
+        <LinearLayout style="@style/SundialSection">
 
-        <LinearLayout
+            <TextView
+                style="@style/SundialSectionTitle"
+                android:layout_marginBottom="4dp"
+                android:text="@string/actions_title" />
+
+            <include android:id="@+id/row_widget_tap" layout="@layout/row_setting" />
+            <include android:id="@+id/row_button_primary" layout="@layout/row_setting" />
+            <include android:id="@+id/row_button_secondary" layout="@layout/row_setting" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/done"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:gravity="end"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/add_widget"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:text="@string/add_widget" />
-
-            <Button
-                android:id="@+id/done"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/done" />
-        </LinearLayout>
+            android:layout_marginTop="12dp"
+            android:text="@string/done" />
 
     </LinearLayout>
 </ScrollView>

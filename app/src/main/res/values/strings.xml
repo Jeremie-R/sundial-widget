@@ -3,9 +3,10 @@
     <string name="app_name">Sundial</string>
     <string name="widget_label">Sundial clock</string>
     <string name="widget_description">A minimalist sun-path clock that follows your wallpaper colours.</string>
+    <string name="widget_small_label">Sundial dial</string>
+    <string name="widget_small_description">One cell of sun path, in your wallpaper colours.</string>
 
     <string name="preview_description">Preview of the widget</string>
-    <string name="appearance_title">Appearance</string>
     <string name="row_style">Style</string>
     <string name="row_shape">Background</string>
     <string name="row_hue">Colours</string>
@@ -20,6 +21,7 @@
     <string name="face_stacked">Stacked</string>
     <string name="face_analog">Analog</string>
     <string name="face_moon">Moon</string>
+    <string name="face_none">Just the dial</string>
     <string name="typeface_modern">Modern</string>
     <string name="typeface_classic">Classic</string>
     <string name="typeface_bubble">Bubble</string>
@@ -88,6 +90,15 @@
     <string name="open_settings">Open settings</string>
 
     <string name="settings_title">Settings</string>
+    <string name="widgets_title">Widgets</string>
+    <string name="size_medium">Medium</string>
+    <string name="size_small">Small</string>
+    <string name="size_medium_hint">Two cells across: the dial with a clock in it.</string>
+    <string name="size_small_hint">One cell: the sun path on its own.</string>
+    <string name="colours_title">Colour</string>
+    <string name="colours_hint">Shared by every widget and by this screen.</string>
+    <string name="add_this_widget">Add to home screen</string>
+    <string name="landing_settings">Open settings</string>
     <string name="actions_title">Buttons and taps</string>
     <string name="slot_widget_tap">Tapping the widget</string>
     <string name="slot_button_primary">First button</string>
@@ -101,19 +112,19 @@
     <string name="action_failed">That app wouldn\'t open</string>
     <string name="choose_app">Choose an app</string>
 
-    <string name="section_sun">Sun</string>
+    <string name="section_sun">Today</string>
+    <string name="section_twilight">Twilight</string>
     <string name="section_moon">Moon</string>
     <string name="info_sunrise">Sunrise</string>
     <string name="info_sunset">Sunset</string>
-    <string name="info_daylight">Daylight</string>
     <string name="info_civil">Civil twilight</string>
     <string name="info_nautical">Nautical twilight</string>
     <string name="info_astronomical">Astronomical twilight</string>
     <string name="info_moonrise">Moonrise</string>
     <string name="info_moonset">Moonset</string>
     <string name="info_range">%1$s – %2$s</string>
-    <string name="info_duration">%1$dh %2$02dm</string>
-    <string name="landing_no_location">No location set</string>
+    <string name="landing_no_location">Set a location</string>
+    <string name="info_daylight_value">%1$dh %2$02dm of daylight</string>
     <string name="sun_all_day_short">All day</string>
     <string name="sun_none_short">None</string>
     <string name="moon_lit">%1$d%% lit</string>
@@ -128,6 +139,5 @@
     <string name="moon_last_quarter">Last quarter</string>
     <string name="moon_waning_crescent">Waning crescent</string>
     <string name="done">Done</string>
-    <string name="add_widget">Add widget</string>
     <string name="pin_unsupported">Your launcher doesn\'t support pinning widgets from apps. Use its widget picker instead.</string>
 </resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  One cell: the sun path and nothing else. Not resizable — the whole point is that it
+  stays the size of an icon, and the dial is drawn to fill whatever square it lands in.
+  It shares SettingsActivity and the single update alarm with the larger widget.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.roberrini.sundial.SettingsActivity"
+    android:description="@string/widget_small_description"
+    android:initialLayout="@layout/widget_sundial_dial"
+    android:minWidth="40dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="40dp"
+    android:minResizeHeight="40dp"
+    android:targetCellWidth="1"
+    android:targetCellHeight="1"
+    android:previewImage="@drawable/widget_preview"
+    android:previewLayout="@layout/widget_sundial_dial"
+    android:resizeMode="none"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional" />
