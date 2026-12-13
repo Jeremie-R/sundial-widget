@@ -36,7 +36,7 @@ The times are the real ones for where you are, worked out on your phone.
 WIDGETS
 • A 2x2 that resizes, with the time and date in the middle
 • A 1x1 that is nothing but the sun path, for when a clock would be too much
-• Add as many as you like — every widget keeps its own look, colours, face and city
+• Keep a library of widgets — each with its own look, colours, face and city — and place any of them, as many times as you like
 • Pin a widget to any of 109 cities and it shows that city's day, in that city's time
 • Colours taken from your wallpaper on Android 12 and newer, light and dark
 • Six clock faces: digital, city, big overlapping stacked digits, analog hands, tonight's moon, or just the dial

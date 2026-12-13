@@ -4,8 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
-import com.roberrini.sundial.settings.AppearanceSettings
-import com.roberrini.sundial.settings.StyleTarget
+import com.roberrini.sundial.settings.WidgetLibrary
 import android.os.Bundle
 
 /**
@@ -35,11 +34,12 @@ abstract class BaseSundialProvider(private val size: WidgetSize) : AppWidgetProv
         SundialWidgetUpdater.update(context, appWidgetManager, intArrayOf(appWidgetId), size)
     }
 
-    /** A widget taken off the home screen takes its settings with it. */
+    /**
+     * A widget taken off the home screen stops pointing at its design. The design itself
+     * stays in the library: it is a saved look, not a copy of this one widget.
+     */
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        for (id in appWidgetIds) {
-            AppearanceSettings.forget(context, StyleTarget.Instance(id, size))
-        }
+        for (id in appWidgetIds) WidgetLibrary.unbind(context, id)
     }
 
     override fun onEnabled(context: Context) {

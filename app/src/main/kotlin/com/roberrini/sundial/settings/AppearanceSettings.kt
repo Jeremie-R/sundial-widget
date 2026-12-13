@@ -21,7 +21,6 @@ import com.roberrini.sundial.render.StackColors
 import com.roberrini.sundial.render.SundialColors
 import com.roberrini.sundial.render.SundialStyle
 import com.roberrini.sundial.render.TwilightBar
-import com.roberrini.sundial.widget.WidgetSize
 
 /** Where a dial's colours come from: the device's own Material You palette, or a fixed hue. */
 enum class HuePreset(@param:StringRes val label: Int, val degrees: Double?) {
@@ -43,12 +42,9 @@ enum class ThemeMode(@param:StringRes val label: Int) {
 /**
  * Persisted appearance choices, and the palette/style they resolve to.
  *
- * Every key is written under a [StyleTarget]'s prefix, so each placed widget keeps its
- * own look, palette and city. The unprefixed keys belong to the medium template, which
- * is where the settings lived before widgets became individually configurable — so
- * nothing anyone had already set up moved.
- *
- * The app's own screen uses [appColors], which reads those same unprefixed keys.
+ * Every key is written under a [WidgetDesign]'s prefix, so each saved widget keeps its
+ * own look, palette and city. The app's own screen has no design of its own and uses the
+ * unprefixed keys, read through [appColors].
  */
 object AppearanceSettings {
 
@@ -80,72 +76,72 @@ object AppearanceSettings {
 
     // ---- the style ----
 
-    fun style(context: Context, target: StyleTarget): SundialStyle {
+    fun style(context: Context, design: WidgetDesign): SundialStyle {
         val p = prefs(context)
         val d = SundialStyle()
         return SundialStyle(
-            look = p.enum(target + KEY_LOOK, d.look),
-            shape = p.enum(target + KEY_SHAPE, d.shape),
-            twilightBar = p.enum(target + KEY_TWILIGHT_BAR, d.twilightBar),
-            nightSun = p.enum(target + KEY_NIGHT_SUN, d.nightSun),
-            sparkles = p.getBoolean(target + KEY_SPARKLES, d.sparkles),
+            look = p.enum(design + KEY_LOOK, d.look),
+            shape = p.enum(design + KEY_SHAPE, d.shape),
+            twilightBar = p.enum(design + KEY_TWILIGHT_BAR, d.twilightBar),
+            nightSun = p.enum(design + KEY_NIGHT_SUN, d.nightSun),
+            sparkles = p.getBoolean(design + KEY_SPARKLES, d.sparkles),
             // Nothing legible fits in a single cell, so the small widget is the dial alone.
-            face = if (target.size.showsClock) p.enum(target + KEY_FACE, d.face) else ClockFace.NONE,
-            typeface = p.enum(target + KEY_TYPEFACE, d.typeface),
-            weight = p.enum(target + KEY_WEIGHT, d.weight),
-            handWeight = p.enum(target + KEY_HAND_WEIGHT, d.handWeight),
-            stackColors = p.enum(target + KEY_STACK_COLORS, d.stackColors),
-            moonStyle = p.enum(target + KEY_MOON_STYLE, d.moonStyle),
-            cityLabel = p.enum(target + KEY_CITY_LABEL, d.cityLabel),
-            smallLabel = p.getBoolean(target + KEY_SMALL_LABEL, d.smallLabel),
+            face = if (design.size.showsClock) p.enum(design + KEY_FACE, d.face) else ClockFace.NONE,
+            typeface = p.enum(design + KEY_TYPEFACE, d.typeface),
+            weight = p.enum(design + KEY_WEIGHT, d.weight),
+            handWeight = p.enum(design + KEY_HAND_WEIGHT, d.handWeight),
+            stackColors = p.enum(design + KEY_STACK_COLORS, d.stackColors),
+            moonStyle = p.enum(design + KEY_MOON_STYLE, d.moonStyle),
+            cityLabel = p.enum(design + KEY_CITY_LABEL, d.cityLabel),
+            smallLabel = p.getBoolean(design + KEY_SMALL_LABEL, d.smallLabel),
         )
     }
 
-    fun setLook(c: Context, t: StyleTarget, v: Look) = put(c, t + KEY_LOOK, v.name)
-    fun setShape(c: Context, t: StyleTarget, v: Shape) = put(c, t + KEY_SHAPE, v.name)
-    fun setTwilightBar(c: Context, t: StyleTarget, v: TwilightBar) = put(c, t + KEY_TWILIGHT_BAR, v.name)
-    fun setNightSun(c: Context, t: StyleTarget, v: NightSun) = put(c, t + KEY_NIGHT_SUN, v.name)
-    fun setFace(c: Context, t: StyleTarget, v: ClockFace) = put(c, t + KEY_FACE, v.name)
-    fun setTypeface(c: Context, t: StyleTarget, v: ClockTypeface) = put(c, t + KEY_TYPEFACE, v.name)
-    fun setWeight(c: Context, t: StyleTarget, v: ClockWeight) = put(c, t + KEY_WEIGHT, v.name)
-    fun setHandWeight(c: Context, t: StyleTarget, v: HandWeight) = put(c, t + KEY_HAND_WEIGHT, v.name)
-    fun setStackColors(c: Context, t: StyleTarget, v: StackColors) = put(c, t + KEY_STACK_COLORS, v.name)
-    fun setMoonStyle(c: Context, t: StyleTarget, v: MoonStyle) = put(c, t + KEY_MOON_STYLE, v.name)
-    fun setCityLabel(c: Context, t: StyleTarget, v: CityLabel) = put(c, t + KEY_CITY_LABEL, v.name)
-    fun setSparkles(c: Context, t: StyleTarget, on: Boolean) = prefs(c).edit { putBoolean(t + KEY_SPARKLES, on) }
-    fun setSmallLabel(c: Context, t: StyleTarget, on: Boolean) = prefs(c).edit { putBoolean(t + KEY_SMALL_LABEL, on) }
+    fun setLook(c: Context, d: WidgetDesign, v: Look) = put(c, d + KEY_LOOK, v.name)
+    fun setShape(c: Context, d: WidgetDesign, v: Shape) = put(c, d + KEY_SHAPE, v.name)
+    fun setTwilightBar(c: Context, d: WidgetDesign, v: TwilightBar) = put(c, d + KEY_TWILIGHT_BAR, v.name)
+    fun setNightSun(c: Context, d: WidgetDesign, v: NightSun) = put(c, d + KEY_NIGHT_SUN, v.name)
+    fun setFace(c: Context, d: WidgetDesign, v: ClockFace) = put(c, d + KEY_FACE, v.name)
+    fun setTypeface(c: Context, d: WidgetDesign, v: ClockTypeface) = put(c, d + KEY_TYPEFACE, v.name)
+    fun setWeight(c: Context, d: WidgetDesign, v: ClockWeight) = put(c, d + KEY_WEIGHT, v.name)
+    fun setHandWeight(c: Context, d: WidgetDesign, v: HandWeight) = put(c, d + KEY_HAND_WEIGHT, v.name)
+    fun setStackColors(c: Context, d: WidgetDesign, v: StackColors) = put(c, d + KEY_STACK_COLORS, v.name)
+    fun setMoonStyle(c: Context, d: WidgetDesign, v: MoonStyle) = put(c, d + KEY_MOON_STYLE, v.name)
+    fun setCityLabel(c: Context, d: WidgetDesign, v: CityLabel) = put(c, d + KEY_CITY_LABEL, v.name)
+    fun setSparkles(c: Context, d: WidgetDesign, on: Boolean) = prefs(c).edit { putBoolean(d + KEY_SPARKLES, on) }
+    fun setSmallLabel(c: Context, d: WidgetDesign, on: Boolean) = prefs(c).edit { putBoolean(d + KEY_SMALL_LABEL, on) }
 
     /** A label the user typed to replace the city's own name; blank means "use the city". */
-    fun labelText(context: Context, target: StyleTarget): String =
-        prefs(context).getString(target + KEY_LABEL_TEXT, null).orEmpty()
+    fun labelText(context: Context, design: WidgetDesign): String =
+        prefs(context).getString(design + KEY_LABEL_TEXT, null).orEmpty()
 
-    fun setLabelText(context: Context, target: StyleTarget, text: String) =
-        prefs(context).edit { putString(target + KEY_LABEL_TEXT, text.trim()) }
+    fun setLabelText(context: Context, design: WidgetDesign, text: String) =
+        prefs(context).edit { putString(design + KEY_LABEL_TEXT, text.trim()) }
 
     // ---- the palette ----
 
-    fun huePreset(context: Context, target: StyleTarget? = null): HuePreset =
-        prefs(context).enum(key(target, KEY_HUE), HuePreset.DEVICE)
+    fun huePreset(context: Context, design: WidgetDesign? = null): HuePreset =
+        prefs(context).enum(key(design, KEY_HUE), HuePreset.DEVICE)
 
-    fun setHuePreset(context: Context, target: StyleTarget?, preset: HuePreset) =
-        put(context, key(target, KEY_HUE), preset.name)
+    fun setHuePreset(context: Context, design: WidgetDesign?, preset: HuePreset) =
+        put(context, key(design, KEY_HUE), preset.name)
 
-    fun themeMode(context: Context, target: StyleTarget? = null): ThemeMode =
-        prefs(context).enum(key(target, KEY_THEME), ThemeMode.AUTO)
+    fun themeMode(context: Context, design: WidgetDesign? = null): ThemeMode =
+        prefs(context).enum(key(design, KEY_THEME), ThemeMode.AUTO)
 
-    fun setThemeMode(context: Context, target: StyleTarget?, mode: ThemeMode) =
-        put(context, key(target, KEY_THEME), mode.name)
+    fun setThemeMode(context: Context, design: WidgetDesign?, mode: ThemeMode) =
+        put(context, key(design, KEY_THEME), mode.name)
 
-    fun isDark(context: Context, target: StyleTarget? = null): Boolean = when (themeMode(context, target)) {
+    fun isDark(context: Context, design: WidgetDesign? = null): Boolean = when (themeMode(context, design)) {
         ThemeMode.AUTO -> (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
 
-    fun colors(context: Context, target: StyleTarget? = null): SundialColors {
-        val hue = huePreset(context, target).degrees
-        val dark = isDark(context, target)
+    fun colors(context: Context, design: WidgetDesign? = null): SundialColors {
+        val hue = huePreset(context, design).degrees
+        val dark = isDark(context, design)
         return if (hue == null) SundialColors.fromSystem(context, dark) else SundialColors.fromHue(hue, dark)
     }
 
@@ -155,50 +151,38 @@ object AppearanceSettings {
     // ---- the place ----
 
     /** The city this target is pinned to, or null to follow the app's own location. */
-    fun city(context: Context, target: StyleTarget): City? =
-        Cities.byId(prefs(context).getString(target + KEY_CITY, null))
+    fun city(context: Context, design: WidgetDesign): City? =
+        Cities.byId(prefs(context).getString(design + KEY_CITY, null))
 
-    fun setCity(context: Context, target: StyleTarget, city: City?) = prefs(context).edit {
-        if (city == null) remove(target + KEY_CITY) else putString(target + KEY_CITY, city.id)
+    fun setCity(context: Context, design: WidgetDesign, city: City?) = prefs(context).edit {
+        if (city == null) remove(design + KEY_CITY) else putString(design + KEY_CITY, city.id)
     }
 
-    // ---- instance lifecycle ----
+    // ---- copying and clearing, for the library ----
 
-    /**
-     * Give a newly placed widget its own copy of the template, once. After this it is
-     * independent: editing the template again will not reach back into it.
-     */
-    fun materialise(context: Context, instance: StyleTarget.Instance) {
-        val p = prefs(context)
-        if (p.getBoolean(instance + KEY_BORN, false)) return
-        val template = StyleTarget.Template(instance.size)
-        p.edit {
-            putBoolean(instance + KEY_BORN, true)
-            for (key in ALL_KEYS) {
-                val value = p.all[template + key] ?: continue
-                when (value) {
-                    is String -> putString(instance + key, value)
-                    is Boolean -> putBoolean(instance + key, value)
-                }
+    /** Copy every setting from one key prefix to another; used when migrating. */
+    fun copyAll(from: SharedPreferences, to: SharedPreferences.Editor, fromPrefix: String, toPrefix: String) {
+        for (key in ALL_KEYS) {
+            when (val value = from.all[fromPrefix + key]) {
+                is String -> to.putString(toPrefix + key, value)
+                is Boolean -> to.putBoolean(toPrefix + key, value)
+                else -> Unit
             }
         }
     }
 
-    /** The launcher dropped a widget: take its settings with it. */
-    fun forget(context: Context, instance: StyleTarget.Instance) = prefs(context).edit {
-        remove(instance + KEY_BORN)
-        for (key in ALL_KEYS) remove(instance + key)
+    /** Forget everything a deleted design had. */
+    fun removeAll(editor: SharedPreferences.Editor, design: WidgetDesign) {
+        for (key in ALL_KEYS) editor.remove(design.prefix + key)
     }
 
     // ---- plumbing ----
 
-    private const val KEY_BORN = "born"
-
-    private fun key(target: StyleTarget?, key: String) = (target?.prefix ?: "") + key
+    private fun key(design: WidgetDesign?, key: String) = (design?.prefix ?: "") + key
 
     private fun put(context: Context, key: String, value: String) = prefs(context).edit { putString(key, value) }
 
-    private operator fun StyleTarget.plus(key: String): String = prefix + key
+    private operator fun WidgetDesign.plus(key: String): String = prefix + key
 
     private inline fun <reified E : Enum<E>> SharedPreferences.enum(key: String, default: E): E =
         getString(key, null)?.let { runCatching { enumValueOf<E>(it) }.getOrNull() } ?: default

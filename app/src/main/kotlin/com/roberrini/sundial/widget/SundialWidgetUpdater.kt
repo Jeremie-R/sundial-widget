@@ -24,7 +24,8 @@ import com.roberrini.sundial.render.ClockTypeface
 import com.roberrini.sundial.render.ClockWeight
 import com.roberrini.sundial.render.SundialStyle
 import com.roberrini.sundial.settings.AppearanceSettings
-import com.roberrini.sundial.settings.StyleTarget
+import com.roberrini.sundial.settings.WidgetDesign
+import com.roberrini.sundial.settings.WidgetLibrary
 import com.roberrini.sundial.sun.SunTimes
 import com.roberrini.sundial.sun.SunTimesProvider
 import com.roberrini.sundial.time.DayProgress
@@ -36,8 +37,8 @@ import kotlin.math.roundToInt
  * reports for each instance, renders a bitmap per size and hands it to the ImageView in
  * the widget layout.
  *
- * Every placed widget has its own saved appearance, palette and city, so the work is
- * done per instance: each gets its own [Frame].
+ * Every placed widget shows one of the library's designs — its own look, palette and
+ * city — so the work is done per instance: each gets its own [Frame].
  *
  * Where the digits are one of the two system families, they are a TextClock in the
  * layout and tick on their own inside the launcher, so the alarm only has to move the
@@ -72,20 +73,29 @@ object SundialWidgetUpdater {
         if (appWidgetIds.isEmpty()) return
         val tap = tapPendingIntent(context)
         for (id in appWidgetIds) {
-            val target = StyleTarget.Instance(id, size)
-            // The first draw is also where a new widget takes its copy of the template.
-            AppearanceSettings.materialise(context, target)
-            manager.updateAppWidget(id, buildRemoteViews(context, manager, id, frameFor(context, target, tap)))
+            // Which saved design this widget is showing; a widget dropped straight from
+            // the launcher's picker is bound to a fitting one here.
+            val design = WidgetLibrary.designFor(context, id, size)
+            val frame = frameFor(context, design, size, tap)
+            manager.updateAppWidget(id, buildRemoteViews(context, manager, id, frame))
         }
         Log.d(TAG, "Rendered ${appWidgetIds.size} ${size.name.lowercase()} widget(s)")
     }
 
-    /** Everything one widget needs for this draw: its own style, palette, place and time. */
-    private fun frameFor(context: Context, target: StyleTarget, tap: PendingIntent?): Frame {
-        val colors = AppearanceSettings.colors(context, target)
-        val style = AppearanceSettings.style(context, target)
-        val place = WidgetPlace.of(context, target)
-        val label = WidgetPlace.labelFor(context, target, place)
+    /** Everything one widget needs for this draw: its design's style, palette, place and time. */
+    private fun frameFor(
+        context: Context,
+        design: WidgetDesign,
+        provider: WidgetSize,
+        tap: PendingIntent?,
+    ): Frame {
+        val colors = AppearanceSettings.colors(context, design)
+        // One launcher cell has no room for a clock, whatever the design asks for: a
+        // design can be switched to the 1x1 while a 2x2 of it is still on a home screen.
+        val style = AppearanceSettings.style(context, design)
+            .let { if (provider.showsClock) it else it.copy(face = ClockFace.NONE) }
+        val place = WidgetPlace.of(context, design)
+        val label = WidgetPlace.labelFor(context, design, place)
         // The place's own clock: a widget set to Tokyo shows Tokyo's day, not the phone's.
         val zone = place?.zone ?: java.time.ZoneId.systemDefault()
         val wantsText = style.drawsTimeInBitmap ||

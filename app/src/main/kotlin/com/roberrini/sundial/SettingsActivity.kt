@@ -33,7 +33,8 @@ import com.roberrini.sundial.location.LatLon
 import com.roberrini.sundial.location.LocationSettings
 import com.roberrini.sundial.location.LocationSource
 import com.roberrini.sundial.settings.AppearanceUi
-import com.roberrini.sundial.settings.StyleTarget
+import com.roberrini.sundial.settings.WidgetDesign
+import com.roberrini.sundial.settings.WidgetLibrary
 import com.roberrini.sundial.sun.DaySpan
 import com.roberrini.sundial.sun.SunTimesProvider
 import com.roberrini.sundial.util.DayTimeFormat
@@ -50,7 +51,6 @@ class SettingsActivity : AppCompatActivity() {
 
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private lateinit var appearance: AppearanceUi
-    private lateinit var addWidget: Button
 
     private lateinit var locDevice: RadioButton
     private lateinit var locDeviceLabel: TextView
@@ -95,10 +95,12 @@ class SettingsActivity : AppCompatActivity() {
 
         appearance = AppearanceUi(this, findViewById(android.R.id.content)) {
             SundialWidgetUpdater.updateAll(this)
-            refreshAddButton()
         }
-        // Reached from a widget's own "reconfigure": open on that very widget.
-        if (isConfigureFlow) appearance.show(StyleTarget.Instance(appWidgetId, configuredSize()))
+        // Reached from a widget's own "reconfigure": open on the design it is showing.
+        if (isConfigureFlow) {
+            val size = configuredSize()
+            appearance.configure(WidgetLibrary.designFor(this, appWidgetId, size), size)
+        }
 
         locDevice.setOnClickListener { useDeviceLocation() }
         locCity.setOnClickListener { pickCity() }
@@ -115,17 +117,14 @@ class SettingsActivity : AppCompatActivity() {
             getString(R.string.version_label, BuildConfig.VERSION_NAME)
 
         findViewById<Button>(R.id.done).setOnClickListener { save() }
-        addWidget = findViewById<Button>(R.id.add_widget).apply {
+        findViewById<Button>(R.id.add_widget).apply {
             // In the configure flow the widget is already being placed.
-            // In the configure flow the widget is already being placed; and a tile for a
-            // widget that exists has nothing to add.
             visibility = if (isConfigureFlow) View.GONE else View.VISIBLE
-            setOnClickListener { requestPinWidget(appearance.target.size) }
+            setOnClickListener { requestPinWidget(appearance.design) }
         }
 
         refreshLocationUi()
         refreshActions()
-        refreshAddButton()
         // First run: ask for the permission right away; the fallback is the city picker.
         if (savedInstanceState == null && LocationSettings.source(this) == null) useDeviceLocation()
     }
@@ -138,13 +137,6 @@ class SettingsActivity : AppCompatActivity() {
         if (LocationSettings.source(this) == LocationSource.DEVICE && LocationSettings.hasPermission(this)) {
             fetchDeviceLocation()
         }
-    }
-
-    /** Only a "new widget" tile has anything to add; a placed one is already there. */
-    private fun refreshAddButton() {
-        if (!::addWidget.isInitialized) return
-        addWidget.visibility =
-            if (!isConfigureFlow && appearance.editingTemplate) View.VISIBLE else View.GONE
     }
 
     private fun bindRow(id: Int, title: Int, value: Int) {
@@ -394,6 +386,8 @@ class SettingsActivity : AppCompatActivity() {
     // ---- Done / pin ----
 
     private fun save() {
+        // Configuring a widget: it shows whichever design was left selected.
+        if (isConfigureFlow) WidgetLibrary.bind(this, appWidgetId, appearance.design)
         SundialWidgetUpdater.updateAll(this)
         if (isConfigureFlow) {
             setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
@@ -401,10 +395,12 @@ class SettingsActivity : AppCompatActivity() {
         finish()
     }
 
-    private fun requestPinWidget(size: WidgetSize) {
+    private fun requestPinWidget(design: WidgetDesign) {
         val manager = AppWidgetManager.getInstance(this)
-        val provider = ComponentName(this, size.provider)
+        val provider = ComponentName(this, design.size.provider)
         if (manager.isRequestPinAppWidgetSupported) {
+            // So the widget the launcher hands back shows this design, not another.
+            WidgetLibrary.expect(this, design)
             manager.requestPinAppWidget(provider, null, null)
         } else {
             Toast.makeText(this, R.string.pin_unsupported, Toast.LENGTH_LONG).show()

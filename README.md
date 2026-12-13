@@ -20,7 +20,7 @@ The app behind it shows the same dial with today's sun and moon in full, and kee
 - **24-hour dial** — midnight at the bottom, noon at the top. The daylight track runs from today's real sunrise to sunset; the thin bar extends it to astronomical dawn and dusk (−18°), plain by default or, optionally, fading through the civil, nautical and astronomical twilights; the night stays blank. The sun is filled while above the horizon.
 - **Real sun and moon times** — computed on-device (NOAA for the sun, Meeus' lunar theory for the moon) from your approximate location, or a city you choose, and recomputed for the current date at every refresh. No network, no accounts.
 - **Material You** — reads the system's dynamic colour palette, follows light/dark, and rounds to the launcher's corner radius. Or pick a fixed hue preset.
-- **As many widgets as you like, each its own** — two sizes (a 2x2 with a clock in the middle, a 1x1 that is nothing but the sun path), and every widget you place keeps its own look, palette, face and city. Two sitting side by side can look nothing alike. Settings shows them as a library: pick a widget from the strip and the rows below edit that one.
+- **A library of widgets** — settings holds a grid of saved widgets with a + at the end for another. Pick one and the rows below edit it: its look, palette, clock face, city, and whether it is a 2x2 with a clock in the middle or a 1x1 that is nothing but the sun path. Then put it on the home screen, as many times as you like, or leave it in the list for later. The first in the grid is the main one — it is what the app's own screen shows, and the one that cannot be removed.
 - **A widget per city** — pin any widget to one of 109 cities and it shows that city's day, in that city's own time zone: its sunrise and sunset, its sun on the dial, its clock.
 - **Six clock faces** — digital, city (the place's name where the date would be, in full or as three letters you can override), a stacked 2x2 of big overlapping digits, analog hands, tonight's moon, or just the dial. The digits come in five typefaces: two system families plus Modak, Sour Gummy and Comic Neue, bundled and subset to the glyphs a clock needs.
 - **Your style** — five looks (Pillow, Bold, Line, High contrast, Beads), ten background shapes (Material You cookies, clover, sunny, burst, circle, squircle, or none), sun-at-night as outline / moon / hidden, optional night sparkles.
@@ -98,7 +98,7 @@ AlarmManager (every 15 min, inexact, non-wakeup)
 | What the widget tap and each button open | `action/LaunchAction.kt` |
 | Location: approximate permission with a city-list fallback | `location/` |
 | Widget plumbing: one provider per size, per-instance updater, alarm, boot / time-change receiver | `widget/` |
-| Which widget a setting belongs to | `settings/StyleTarget.kt` |
+| The library of saved widgets, and which design each placed widget shows | `settings/WidgetLibrary.kt`, `settings/WidgetDesign.kt` |
 | Home screen, and settings (also the widget's reconfigure screen) | `MainActivity.kt`, `SettingsActivity.kt`, `settings/` |
 
 Notes worth knowing:
@@ -107,7 +107,8 @@ Notes worth knowing:
 - Inexact alarms are batched by the system within 75 % of their interval, so a tick can land up to ~11 minutes late. That is invisible on a 24-hour dial; the digital time is unaffected.
 - The update interval is a single constant, `SundialUpdateScheduler.UPDATE_INTERVAL_MS`.
 - Each size is its own `AppWidgetProvider`, because that is how a launcher's picker lists them, but they share one alarm: the fastest *placed* widget sets its interval, and the tick re-renders every one of them.
-- Settings are addressed by `StyleTarget`: a size's *template* (`WidgetSize.prefix`, with the 2x2 keeping the unprefixed keys so nothing configured before the 1x1 existed moved) or one placed widget (`w<id>_`). A new widget copies the template once, on its first draw, and is independent from then on; `onDeleted` throws its keys away.
+- A widget on a home screen *references* a design (`bind_<appWidgetId>` → `d<n>_…`) rather than owning a copy, so one design placed twice gives two widgets that stay in step. `onDeleted` only drops the reference; the design stays in the library. The old per-size keys — unprefixed for the 2x2, `small_` for the 1x1 — are migrated into designs on first run, so nothing anyone set up is lost.
+- A design's size can be switched while a widget of the old size is still placed, so the renderer takes the narrower of the two: one launcher cell never gets a clock.
 - A `TextClock` can be given another city's zone, but its `setFormat12Hour` takes a `CharSequence`, so `RemoteViews.setCharSequence` is the call that works — and a city's name has to be quoted, or `PARIS` is read as a date pattern.
 - The moon maths is checked against [PyEphem](https://rhodesmill.org/pyephem/): rise and set agree to within 15 seconds, illumination to within 0.25 percentage points.
 - A `@font/` resource does not survive the launcher inflating our RemoteViews, so the three bundled faces are painted into the bitmap instead. Those faces give up the free TextClock tick and redraw once a minute, on the same non-wakeup alarm.

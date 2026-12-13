@@ -24,8 +24,7 @@ import com.roberrini.sundial.sun.DaySpan
 import com.roberrini.sundial.sun.SunTimes
 import com.roberrini.sundial.sun.SunTimesProvider
 import com.roberrini.sundial.settings.AppearanceSettings
-import com.roberrini.sundial.settings.StyleTarget
-import com.roberrini.sundial.widget.WidgetSize
+import com.roberrini.sundial.settings.WidgetLibrary
 import com.roberrini.sundial.util.DayTimeFormat
 import com.roberrini.sundial.util.RelativeTime
 import java.time.Duration
@@ -89,18 +88,18 @@ class MainActivity : AppCompatActivity() {
         showButtons()
     }
 
-    /** The hero dial: what a new 2x2 would look like, drawn for the app's own place. */
+    /** The hero dial: the library's first widget, drawn exactly as it is on a home screen. */
     private fun showDial() {
         val size = resources.getDimensionPixelSize(R.dimen.landing_dial_size)
-        val target = StyleTarget.Template(WidgetSize.MEDIUM)
-        val place = WidgetPlace.ofApp(this)
+        val main = WidgetLibrary.main(this)
+        val place = WidgetPlace.of(this, main)
         dial.setImageBitmap(
             DialPreview.render(
                 this, size,
-                AppearanceSettings.style(this, target),
-                AppearanceSettings.appColors(this),
+                AppearanceSettings.style(this, main),
+                AppearanceSettings.colors(this, main),
                 place,
-                WidgetPlace.labelFor(this, target, place),
+                WidgetPlace.labelFor(this, main, place),
             ),
         )
     }

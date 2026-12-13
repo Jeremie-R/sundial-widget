@@ -3,7 +3,7 @@ package com.roberrini.sundial.location
 import android.content.Context
 import com.roberrini.sundial.render.CityLabel
 import com.roberrini.sundial.settings.AppearanceSettings
-import com.roberrini.sundial.settings.StyleTarget
+import com.roberrini.sundial.settings.WidgetDesign
 import java.time.ZoneId
 
 /** A resolved place: where to compute the sky for, and what to call it. */
@@ -25,8 +25,8 @@ data class Place(
  */
 object WidgetPlace {
 
-    fun of(context: Context, target: StyleTarget): Place? {
-        AppearanceSettings.city(context, target)?.let { return of(it) }
+    fun of(context: Context, design: WidgetDesign): Place? {
+        AppearanceSettings.city(context, design)?.let { return of(it) }
         return ofApp(context)
     }
 
@@ -43,10 +43,10 @@ object WidgetPlace {
     }
 
     /** The text a widget writes for its place: the user's own letters win if they set any. */
-    fun labelFor(context: Context, target: StyleTarget, place: Place?): String {
-        val typed = AppearanceSettings.labelText(context, target)
+    fun labelFor(context: Context, design: WidgetDesign, place: Place?): String {
+        val typed = AppearanceSettings.labelText(context, design)
         if (typed.isNotBlank()) return typed
-        val style = AppearanceSettings.style(context, target).cityLabel
+        val style = AppearanceSettings.style(context, design).cityLabel
         return place?.label(style) ?: fallback(style)
     }
 

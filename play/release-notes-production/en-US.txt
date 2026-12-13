@@ -1,5 +1,5 @@
-Every widget is now its own. Add as many as you like — each keeps its own look, colours, clock face and city, so two side by side can look nothing alike. Settings shows them as a library: pick one and change it.
+Settings now holds a library of widgets: a grid of the ones you have made, with a + for another. Pick one to change its look, colours, clock face, size and city, then put it on the home screen — or leave it in the list for later.
 
 Pin a widget to any of 109 cities and it shows that city's day, in that city's own time. A new City face writes the place's name where the date would go.
 
-The moon section counts down to the next full and new moon, with the date and time of each.
+The moon section counts down to the next full and new moon.

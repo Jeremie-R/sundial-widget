@@ -7,7 +7,7 @@ import com.roberrini.sundial.location.Place
 import com.roberrini.sundial.location.WidgetPlace
 import com.roberrini.sundial.moon.MoonProvider
 import com.roberrini.sundial.settings.AppearanceSettings
-import com.roberrini.sundial.settings.StyleTarget
+import com.roberrini.sundial.settings.WidgetDesign
 import com.roberrini.sundial.sun.SunTimesProvider
 import com.roberrini.sundial.time.DayProgress
 import java.time.LocalDate

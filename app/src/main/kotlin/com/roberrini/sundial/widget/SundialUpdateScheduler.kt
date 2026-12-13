@@ -6,7 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.roberrini.sundial.settings.AppearanceSettings
-import com.roberrini.sundial.settings.StyleTarget
+import com.roberrini.sundial.settings.WidgetLibrary
 import java.util.Date
 import java.util.concurrent.TimeUnit
 
@@ -38,8 +38,8 @@ object SundialUpdateScheduler {
      */
     fun intervalFor(context: Context): Long {
         val needsMinutes = WidgetSize.entries.any { size ->
-            size.ids(context).any { id ->
-                AppearanceSettings.style(context, StyleTarget.Instance(id, size)).drawsTimeInBitmap
+            size.showsClock && size.ids(context).any { id ->
+                AppearanceSettings.style(context, WidgetLibrary.designFor(context, id, size)).drawsTimeInBitmap
             }
         }
         return if (needsMinutes) MINUTE_INTERVAL_MS else UPDATE_INTERVAL_MS
