@@ -2,7 +2,12 @@ package com.roberrini.sundial.util
 
 import android.content.Context
 import android.text.format.DateFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 /** Formats a fraction of the day (0f = midnight) as a clock time in the device's format. */
 object DayTimeFormat {
@@ -18,5 +23,13 @@ object DayTimeFormat {
             set(Calendar.SECOND, 0)
         }
         return DateFormat.getTimeFormat(context).format(calendar.time)
+    }
+
+    /** A date and a clock time, for a moment that is not necessarily today. */
+    fun dateTime(context: Context, instant: Instant, zone: ZoneId = ZoneId.systemDefault()): String {
+        val date = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())
+            .withZone(zone)
+            .format(instant)
+        return "$date, " + DateFormat.getTimeFormat(context).format(Date.from(instant))
     }
 }

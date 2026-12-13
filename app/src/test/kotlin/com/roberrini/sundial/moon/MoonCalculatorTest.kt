@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import java.time.Duration
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -105,5 +106,45 @@ class MoonCalculatorTest {
             "expected $expected, got %02d:%02d".format((actual / 60).toInt(), (actual % 60).toInt()),
             (h * 60 + m).toFloat(), actual, 2f,
         )
+    }
+
+    @Test
+    fun `a found full moon really is full, and a new moon new`() {
+        // The disc is never quite 100% lit: the moon passes a few degrees above or below
+        // the earth's shadow, so the phase angle bottoms out near its ecliptic latitude.
+        // What "full" means is that moment of closest approach, so the test looks for an
+        // extremum rather than for 1.0 exactly.
+        var from = Instant.parse("2026-01-01T00:00:00Z")
+        repeat(6) {
+            val full = MoonCalculator.principalPhase(from, full = true)
+            val lit = MoonCalculator.illumination(full).fraction
+            assertTrue("only $lit lit at $full", lit > 0.99)
+            assertTrue(lit >= MoonCalculator.illumination(full.minusSeconds(7200)).fraction)
+            assertTrue(lit >= MoonCalculator.illumination(full.plusSeconds(7200)).fraction)
+
+            val new = MoonCalculator.principalPhase(from, full = false)
+            val dark = MoonCalculator.illumination(new).fraction
+            assertTrue("$dark lit at $new", dark < 0.01)
+            assertTrue(dark <= MoonCalculator.illumination(new.minusSeconds(7200)).fraction)
+            assertTrue(dark <= MoonCalculator.illumination(new.plusSeconds(7200)).fraction)
+
+            from = full.plusSeconds(86400)
+        }
+    }
+
+    @Test
+    fun `full moons are one lunation apart`() {
+        val first = MoonCalculator.principalPhase(Instant.parse("2026-03-01T00:00:00Z"), full = true)
+        val second = MoonCalculator.principalPhase(first.plusSeconds(86400), full = true)
+        val days = Duration.between(first, second).toMinutes() / 1440.0
+        assertEquals(29.53, days, 0.6)
+    }
+
+    @Test
+    fun `a phase that has just passed is still the one found`() {
+        val full = MoonCalculator.principalPhase(Instant.parse("2026-06-01T00:00:00Z"), full = true)
+        // Asking from three hours after it returns the same moment, not next month's.
+        val again = MoonCalculator.principalPhase(full.plusSeconds(3 * 3600).minusSeconds(24 * 3600), full = true)
+        assertEquals(full, again)
     }
 }

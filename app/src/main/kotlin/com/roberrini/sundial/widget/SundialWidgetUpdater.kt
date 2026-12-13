@@ -14,6 +14,7 @@ import com.roberrini.sundial.R
 import com.roberrini.sundial.render.SundialColors
 import com.roberrini.sundial.action.ActionSlot
 import com.roberrini.sundial.action.LaunchAction
+import com.roberrini.sundial.location.WidgetPlace
 import com.roberrini.sundial.moon.MoonInfo
 import com.roberrini.sundial.moon.MoonProvider
 import com.roberrini.sundial.render.DialPreview
@@ -23,6 +24,7 @@ import com.roberrini.sundial.render.ClockTypeface
 import com.roberrini.sundial.render.ClockWeight
 import com.roberrini.sundial.render.SundialStyle
 import com.roberrini.sundial.settings.AppearanceSettings
+import com.roberrini.sundial.settings.StyleTarget
 import com.roberrini.sundial.sun.SunTimes
 import com.roberrini.sundial.sun.SunTimesProvider
 import com.roberrini.sundial.time.DayProgress
@@ -34,8 +36,8 @@ import kotlin.math.roundToInt
  * reports for each instance, renders a bitmap per size and hands it to the ImageView in
  * the widget layout.
  *
- * Each [WidgetSize] has its own saved appearance, so the work is done per size: all of
- * one size's instances share a [Frame], since they draw the same picture.
+ * Every placed widget has its own saved appearance, palette and city, so the work is
+ * done per instance: each gets its own [Frame].
  *
  * Where the digits are one of the two system families, they are a TextClock in the
  * layout and tick on their own inside the launcher, so the alarm only has to move the
@@ -68,25 +70,41 @@ object SundialWidgetUpdater {
         size: WidgetSize = WidgetSize.MEDIUM,
     ) {
         if (appWidgetIds.isEmpty()) return
-        val colors = AppearanceSettings.colors(context)
-        val style = AppearanceSettings.style(context, size)
-        val frame = Frame(
-            progress = DayProgress.now(),
-            sunTimes = SunTimesProvider.today(context),
+        val tap = tapPendingIntent(context)
+        for (id in appWidgetIds) {
+            val target = StyleTarget.Instance(id, size)
+            // The first draw is also where a new widget takes its copy of the template.
+            AppearanceSettings.materialise(context, target)
+            manager.updateAppWidget(id, buildRemoteViews(context, manager, id, frameFor(context, target, tap)))
+        }
+        Log.d(TAG, "Rendered ${appWidgetIds.size} ${size.name.lowercase()} widget(s)")
+    }
+
+    /** Everything one widget needs for this draw: its own style, palette, place and time. */
+    private fun frameFor(context: Context, target: StyleTarget, tap: PendingIntent?): Frame {
+        val colors = AppearanceSettings.colors(context, target)
+        val style = AppearanceSettings.style(context, target)
+        val place = WidgetPlace.of(context, target)
+        val label = WidgetPlace.labelFor(context, target, place)
+        // The place's own clock: a widget set to Tokyo shows Tokyo's day, not the phone's.
+        val zone = place?.zone ?: java.time.ZoneId.systemDefault()
+        val wantsText = style.drawsTimeInBitmap ||
+            (style.face == ClockFace.NONE && style.smallLabel)
+        return Frame(
+            progress = DayProgress.now(zone),
+            sunTimes = SunTimesProvider.today(place),
             colors = colors,
             style = style,
             textStyle = SundialRenderer.textStyle(style.look, colors),
-            tapIntent = tapPendingIntent(context),
-            moon = if (style.face == ClockFace.MOON) MoonProvider.today(context) else null,
-            text = if (style.drawsTimeInBitmap) DialPreview.overlay(context, style) else null,
+            tapIntent = tap,
+            moon = if (style.face == ClockFace.MOON) MoonProvider.today(place) else null,
+            text = if (wantsText) DialPreview.overlay(context, style, place, label) else null,
+            zone = zone.id,
+            city = label,
         )
-        for (id in appWidgetIds) {
-            manager.updateAppWidget(id, buildRemoteViews(context, manager, id, frame))
-        }
-        Log.d(TAG, "Rendered ${appWidgetIds.size} ${size.name.lowercase()} widget(s) at progress=${frame.progress}")
     }
 
-    /** Everything about "now" that is the same for every widget instance and size. */
+    /** Everything about "now" for one widget. */
     private class Frame(
         val progress: Float,
         val sunTimes: SunTimes,
@@ -96,6 +114,9 @@ object SundialWidgetUpdater {
         val tapIntent: PendingIntent?,
         val moon: MoonInfo?,
         val text: SundialRenderer.TextOverlay?,
+        /** IANA id the TextClocks run on, so another city's widget keeps that city's time. */
+        val zone: String,
+        val city: String,
     )
 
     /** Activity to launch on tap, per the user's choice; null means the widget isn't clickable. */
@@ -161,7 +182,7 @@ object SundialWidgetUpdater {
     private fun layoutFor(face: ClockFace): Int = when (face) {
         ClockFace.ANALOG -> R.layout.widget_sundial_analog
         ClockFace.NONE -> R.layout.widget_sundial_dial
-        ClockFace.DIGITAL, ClockFace.STACKED, ClockFace.MOON -> R.layout.widget_sundial
+        ClockFace.DIGITAL, ClockFace.CITY, ClockFace.STACKED, ClockFace.MOON -> R.layout.widget_sundial
     }
 
     private fun RemoteViews.applyAnalog(frame: Frame, dialDp: Float, density: Float) {
@@ -177,6 +198,16 @@ object SundialWidgetUpdater {
         val index = variantIndex(frame.style)
         for ((i, id) in TIME_VIEWS.withIndex()) styleTime(id, i == index, frame, dialDp)
         setViewVisibility(R.id.widget_date, View.VISIBLE)
+        // The city face writes the place where the date would go.
+        if (frame.style.face == ClockFace.CITY) {
+            val literal = quoted(frame.city)
+            setCharSequence(R.id.widget_date, "setFormat12Hour", literal)
+            setCharSequence(R.id.widget_date, "setFormat24Hour", literal)
+        } else {
+            setCharSequence(R.id.widget_date, "setFormat12Hour", DATE_PATTERN)
+            setCharSequence(R.id.widget_date, "setFormat24Hour", DATE_PATTERN)
+        }
+        setString(R.id.widget_date, "setTimeZone", frame.zone)
         setTextColor(R.id.widget_date, frame.textStyle.date)
         setTextViewTextSize(
             R.id.widget_date, TypedValue.COMPLEX_UNIT_SP,
@@ -197,6 +228,7 @@ object SundialWidgetUpdater {
         setViewVisibility(id, if (visible) View.VISIBLE else View.GONE)
         if (!visible) return
         setTextColor(id, frame.textStyle.time)
+        setString(id, "setTimeZone", frame.zone)
         setTextViewTextSize(
             id, TypedValue.COMPLEX_UNIT_SP,
             (dialDp * SundialRenderer.TIME_TEXT).coerceAtLeast(MIN_TIME_SP),
@@ -217,6 +249,15 @@ object SundialWidgetUpdater {
         (dp * density).roundToInt().coerceIn(MIN_BITMAP_PX, MAX_BITMAP_PX)
 
     private const val TAG = "SundialWidget"
+
+    /**
+     * A TextClock's format is a date pattern, so a city's letters have to be quoted or
+     * they would be read as field characters: PARIS would come out as a time.
+     */
+    private fun quoted(text: String) = "'" + text.replace("'", "''") + "'"
+
+    /** What the date line shows when it isn't showing a city; matches the layout's own. */
+    private const val DATE_PATTERN = "EEE d"
 
     // Regular/bold pairs per family (modern, classic), in the order variantIndex() computes.
     private val TIME_VIEWS = listOf(

@@ -54,6 +54,10 @@ data class SundialStyle(
     val handWeight: HandWeight = HandWeight.REGULAR,
     val stackColors: StackColors = StackColors.SOLID,
     val moonStyle: MoonStyle = MoonStyle.SIMPLE,
+    /** Long or short form of the city's name, for the city face and the 1x1's label. */
+    val cityLabel: CityLabel = CityLabel.FULL,
+    /** On the 1x1, whether the city's short name sits in the middle of the dial. */
+    val smallLabel: Boolean = false,
 ) {
     /**
      * Whether the digits have to be painted into the dial bitmap rather than left to a
@@ -64,7 +68,7 @@ data class SundialStyle(
     val drawsTimeInBitmap: Boolean
         get() = when (face) {
             ClockFace.STACKED -> true
-            ClockFace.DIGITAL -> typeface.custom
+            ClockFace.DIGITAL, ClockFace.CITY -> typeface.custom
             ClockFace.ANALOG, ClockFace.MOON, ClockFace.NONE -> false
         }
 }

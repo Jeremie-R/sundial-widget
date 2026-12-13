@@ -20,8 +20,17 @@
     <string name="face_digital">Digital</string>
     <string name="face_stacked">Stacked</string>
     <string name="face_analog">Analog</string>
+    <string name="face_city">City</string>
     <string name="face_moon">Moon</string>
     <string name="face_none">Just the dial</string>
+    <string name="city_label_full">Full name</string>
+    <string name="city_label_short">Three letters</string>
+    <string name="row_city_label">City name</string>
+    <string name="row_label_text">Letters</string>
+    <string name="row_label_text_hint">Leave blank to use the city\'s own</string>
+    <string name="row_small_label">Letters on the dial</string>
+    <string name="row_widget_city">City</string>
+    <string name="city_follow_app">Same as the app</string>
     <string name="typeface_modern">Modern</string>
     <string name="typeface_classic">Classic</string>
     <string name="typeface_bubble">Bubble</string>
@@ -93,12 +102,23 @@
     <string name="widgets_title">Widgets</string>
     <string name="size_medium">Medium</string>
     <string name="size_small">Small</string>
+    <string name="widgets_hint">Each widget keeps its own look, colours and city. Pick one to change it.</string>
+    <string name="widget_new">New %1$s</string>
     <string name="size_medium_hint">Two cells across: the dial with a clock in it.</string>
     <string name="size_small_hint">One cell: the sun path on its own.</string>
     <string name="colours_title">Colour</string>
-    <string name="colours_hint">Shared by every widget and by this screen.</string>
+    <string name="colours_hint">This screen only. Each widget carries its own.</string>
     <string name="add_this_widget">Add to home screen</string>
     <string name="landing_settings">Open settings</string>
+    <string name="support_title">Sundial</string>
+    <string name="row_review">Write a review</string>
+    <string name="row_review_value">On Google Play</string>
+    <string name="row_feedback">Send feedback or ask for a feature</string>
+    <string name="row_feedback_value">By email</string>
+    <string name="feedback_subject">Sundial %1$s — feedback</string>
+    <string name="feedback_none">No app on this phone can send email</string>
+    <string name="version_label">Version %1$s</string>
+    <string name="store_none">Google Play isn\'t available on this phone</string>
     <string name="actions_title">Buttons and taps</string>
     <string name="slot_widget_tap">Tapping the widget</string>
     <string name="slot_button_primary">First button</string>
@@ -128,6 +148,11 @@
     <string name="sun_all_day_short">All day</string>
     <string name="sun_none_short">None</string>
     <string name="moon_lit">%1$d%% lit</string>
+    <string name="info_full_moon">Full moon</string>
+    <string name="info_new_moon">New moon</string>
+    <string name="moon_in">%1$s in %2$s</string>
+    <string name="moon_ago">%1$s %2$s ago</string>
+    <string name="moon_now">%1$s now</string>
     <string name="moon_always_up">Up all day</string>
     <string name="moon_always_down">Below the horizon all day</string>
     <string name="moon_new">New moon</string>
@@ -140,4 +165,16 @@
     <string name="moon_waning_crescent">Waning crescent</string>
     <string name="done">Done</string>
     <string name="pin_unsupported">Your launcher doesn\'t support pinning widgets from apps. Use its widget picker instead.</string>
+    <plurals name="dur_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="dur_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <plurals name="dur_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
 </resources>

@@ -20,10 +20,11 @@ The app behind it shows the same dial with today's sun and moon in full, and kee
 - **24-hour dial** — midnight at the bottom, noon at the top. The daylight track runs from today's real sunrise to sunset; the thin bar extends it to astronomical dawn and dusk (−18°), plain by default or, optionally, fading through the civil, nautical and astronomical twilights; the night stays blank. The sun is filled while above the horizon.
 - **Real sun and moon times** — computed on-device (NOAA for the sun, Meeus' lunar theory for the moon) from your approximate location, or a city you choose, and recomputed for the current date at every refresh. No network, no accounts.
 - **Material You** — reads the system's dynamic colour palette, follows light/dark, and rounds to the launcher's corner radius. Or pick a fixed hue preset.
-- **Two sizes, styled separately** — a 2x2 with a clock in the middle, and a 1x1 that is nothing but the sun path. Each keeps its own look, background, twilight bar and night sun, so the pair can match or deliberately not. Put either on the home screen, or both.
-- **Five clock faces** — digital, a stacked 2x2 of big overlapping digits, analog hands, tonight's moon, or just the dial. The digits come in five typefaces: two system families plus Modak, Sour Gummy and Comic Neue, bundled and subset to the glyphs a clock needs.
+- **As many widgets as you like, each its own** — two sizes (a 2x2 with a clock in the middle, a 1x1 that is nothing but the sun path), and every widget you place keeps its own look, palette, face and city. Two sitting side by side can look nothing alike. Settings shows them as a library: pick a widget from the strip and the rows below edit that one.
+- **A widget per city** — pin any widget to one of 109 cities and it shows that city's day, in that city's own time zone: its sunrise and sunset, its sun on the dial, its clock.
+- **Six clock faces** — digital, city (the place's name where the date would be, in full or as three letters you can override), a stacked 2x2 of big overlapping digits, analog hands, tonight's moon, or just the dial. The digits come in five typefaces: two system families plus Modak, Sour Gummy and Comic Neue, bundled and subset to the glyphs a clock needs.
 - **Your style** — five looks (Pillow, Bold, Line, High contrast, Beads), ten background shapes (Material You cookies, clover, sunny, burst, circle, squircle, or none), sun-at-night as outline / moon / hidden, optional night sparkles.
-- **A home screen** with the live dial, today's sunrise and sunset in full, the length of the day and all three twilights, plus the moon's phase, how much of it is lit, and when it rises and sets.
+- **A home screen** with the live dial, today's sunrise and sunset in full, the length of the day and all three twilights, plus the moon's phase, how much of it is lit, when it rises and sets, and how long until the next full and new moon — a full moon that has only just happened still reads "3 hours ago" rather than naming next month's.
 - **Shortcuts** — tapping the widget opens the app, and the two buttons go straight to your clock app's alarms and timers. All three are configurable, and can point at any app instead, or at nothing.
 - **Battery-friendly** — the digital time is a `TextClock` that ticks by itself; the sun only needs a re-render every 15 minutes, done with an inexact, non-wakeup alarm.
 
@@ -46,7 +47,7 @@ phone; Android will ask you to allow installs from whichever app you opened it w
 APK is the same build that goes to Play, and it is free either way — the Play listing
 charges for the convenience, not the software, which stays MIT-licensed here.
 
-- [`Sundial-0.6.0.apk`](Sundial-0.6.0.apk)
+- [`Sundial-0.7.0.apk`](Sundial-0.7.0.apk)
 
 On first launch the app asks for approximate location, so it can work out your sunrise and
 sunset. Decline and you can pick a city from a built-in list instead — either way nothing
@@ -96,7 +97,8 @@ AlarmManager (every 15 min, inexact, non-wakeup)
 | Moonrise / moonset, phase and illumination (Meeus ch. 47) | `moon/MoonCalculator.kt` |
 | What the widget tap and each button open | `action/LaunchAction.kt` |
 | Location: approximate permission with a city-list fallback | `location/` |
-| Widget plumbing: one provider per size, updater, alarm, boot / time-change receiver | `widget/` |
+| Widget plumbing: one provider per size, per-instance updater, alarm, boot / time-change receiver | `widget/` |
+| Which widget a setting belongs to | `settings/StyleTarget.kt` |
 | Home screen, and settings (also the widget's reconfigure screen) | `MainActivity.kt`, `SettingsActivity.kt`, `settings/` |
 
 Notes worth knowing:
@@ -104,7 +106,9 @@ Notes worth knowing:
 - Android hands no location to a widget running in the background without the "all the time" permission, so the fix is refreshed whenever the settings screen is open and reused in between — city-level accuracy is all sunrise times need.
 - Inexact alarms are batched by the system within 75 % of their interval, so a tick can land up to ~11 minutes late. That is invisible on a 24-hour dial; the digital time is unaffected.
 - The update interval is a single constant, `SundialUpdateScheduler.UPDATE_INTERVAL_MS`.
-- Each size is its own `AppWidgetProvider`, because that is how a launcher's picker lists them, but they share one alarm: the fastest *placed* size sets its interval, and the tick re-renders every size. Style preferences are keyed per size (`WidgetSize.prefix`), with the 2x2 keeping the unprefixed keys so nothing configured before the 1x1 existed moved.
+- Each size is its own `AppWidgetProvider`, because that is how a launcher's picker lists them, but they share one alarm: the fastest *placed* widget sets its interval, and the tick re-renders every one of them.
+- Settings are addressed by `StyleTarget`: a size's *template* (`WidgetSize.prefix`, with the 2x2 keeping the unprefixed keys so nothing configured before the 1x1 existed moved) or one placed widget (`w<id>_`). A new widget copies the template once, on its first draw, and is independent from then on; `onDeleted` throws its keys away.
+- A `TextClock` can be given another city's zone, but its `setFormat12Hour` takes a `CharSequence`, so `RemoteViews.setCharSequence` is the call that works — and a city's name has to be quoted, or `PARIS` is read as a date pattern.
 - The moon maths is checked against [PyEphem](https://rhodesmill.org/pyephem/): rise and set agree to within 15 seconds, illumination to within 0.25 percentage points.
 - A `@font/` resource does not survive the launcher inflating our RemoteViews, so the three bundled faces are painted into the bitmap instead. Those faces give up the free TextClock tick and redraw once a minute, on the same non-wakeup alarm.
 - Alarms and timers are opened with the platform's own `ACTION_SHOW_ALARMS` and `ACTION_SHOW_TIMERS`, so they work with whichever clock app is installed.
@@ -126,7 +130,7 @@ still has to be done by hand in the Play Console.
 
 ## Status
 
-Live on Google Play as [0.6.0](https://play.google.com/store/apps/details?id=com.roberrini.sundial). Works well; the visual design is still being tuned.
+Live on Google Play as [0.7.0](https://play.google.com/store/apps/details?id=com.roberrini.sundial). Works well; the visual design is still being tuned.
 
 ## License
 

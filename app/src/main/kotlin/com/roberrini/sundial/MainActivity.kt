@@ -13,6 +13,7 @@ import com.google.android.material.color.MaterialColors
 import com.roberrini.sundial.action.ActionSlot
 import com.roberrini.sundial.action.LaunchAction
 import com.roberrini.sundial.location.Cities
+import com.roberrini.sundial.location.WidgetPlace
 import com.roberrini.sundial.location.LocationSettings
 import com.roberrini.sundial.location.LocationSource
 import com.roberrini.sundial.moon.MoonInfo
@@ -22,7 +23,13 @@ import com.roberrini.sundial.render.MoonRenderer
 import com.roberrini.sundial.sun.DaySpan
 import com.roberrini.sundial.sun.SunTimes
 import com.roberrini.sundial.sun.SunTimesProvider
+import com.roberrini.sundial.settings.AppearanceSettings
+import com.roberrini.sundial.settings.StyleTarget
+import com.roberrini.sundial.widget.WidgetSize
 import com.roberrini.sundial.util.DayTimeFormat
+import com.roberrini.sundial.util.RelativeTime
+import java.time.Duration
+import java.time.Instant
 import kotlin.math.roundToInt
 
 /**
@@ -39,6 +46,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var moonIcon: ImageView
     private lateinit var moonPhase: TextView
     private lateinit var moonIllumination: TextView
+    private lateinit var moonCountdown: TextView
     private lateinit var primaryButton: MaterialButton
     private lateinit var secondaryButton: MaterialButton
 
@@ -55,6 +63,7 @@ class MainActivity : AppCompatActivity() {
         moonIcon = findViewById(R.id.moon_icon)
         moonPhase = findViewById(R.id.moon_phase)
         moonIllumination = findViewById(R.id.moon_illumination)
+        moonCountdown = findViewById(R.id.moon_countdown)
         primaryButton = findViewById(R.id.button_primary)
         secondaryButton = findViewById(R.id.button_secondary)
 
@@ -80,9 +89,20 @@ class MainActivity : AppCompatActivity() {
         showButtons()
     }
 
+    /** The hero dial: what a new 2x2 would look like, drawn for the app's own place. */
     private fun showDial() {
         val size = resources.getDimensionPixelSize(R.dimen.landing_dial_size)
-        dial.setImageBitmap(DialPreview.render(this, size))
+        val target = StyleTarget.Template(WidgetSize.MEDIUM)
+        val place = WidgetPlace.ofApp(this)
+        dial.setImageBitmap(
+            DialPreview.render(
+                this, size,
+                AppearanceSettings.style(this, target),
+                AppearanceSettings.appColors(this),
+                place,
+                WidgetPlace.labelFor(this, target, place),
+            ),
+        )
     }
 
     private fun showLocation() {
@@ -134,6 +154,26 @@ class MainActivity : AppCompatActivity() {
             R.id.row_moonset, R.string.info_moonset,
             if (moon.alwaysUp || moon.alwaysDown) "" else DayTimeFormat.of(this, moon.set),
         )
+        infoRow(R.id.row_full_moon, R.string.info_full_moon, DayTimeFormat.dateTime(this, moon.full))
+        infoRow(R.id.row_new_moon, R.string.info_new_moon, DayTimeFormat.dateTime(this, moon.new))
+        moonCountdown.text = countdown(moon)
+    }
+
+    /**
+     * How far off the nearer of full and new is. The search looks back a day, so one that
+     * has just happened reads "Full moon 3 hours ago" rather than naming next month's.
+     */
+    private fun countdown(moon: MoonInfo): String {
+        val now = Instant.now()
+        val (phase, at) = moon.nearestPrincipal(now)
+        val name = getString(phase.label)
+        val gap = Duration.between(now, at)
+        val span = RelativeTime.span(this, gap)
+        return when {
+            gap.abs().toMinutes() < 30 -> getString(R.string.moon_now, name)
+            gap.isNegative -> getString(R.string.moon_ago, name, span)
+            else -> getString(R.string.moon_in, name, span)
+        }
     }
 
     private fun showButtons() {

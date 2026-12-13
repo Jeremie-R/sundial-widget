@@ -32,6 +32,8 @@ object MoonCalculator {
         val times = times(midnight, latitude, longitude)
         // Illumination barely moves over a day, so midday is a fair representative value.
         val illumination = illumination(midnight.plusSeconds(12 * 3600))
+        // From a day back, so a phase that has just passed is still the one named.
+        val lookBackFrom = Instant.now().minusSeconds(24 * 3600)
         return MoonInfo(
             rise = times.rise,
             set = times.set,
@@ -39,6 +41,8 @@ object MoonCalculator {
             alwaysDown = times.alwaysDown,
             illumination = illumination.fraction,
             phase = illumination.phase,
+            full = principalPhase(lookBackFrom, full = true),
+            new = principalPhase(lookBackFrom, full = false),
         )
     }
 
@@ -109,6 +113,55 @@ object MoonCalculator {
     }
 
     class Illumination(val fraction: Double, val phase: Double)
+
+    /**
+     * When the moon is next exactly full ([full] = true) or new, searching forward from
+     * [after].
+     *
+     * Found by scanning the phase in six-hour steps for the crossing and then bisecting
+     * it to the minute, rather than by Meeus' series for the phases: the phase function
+     * is already here, and one crossing costs a few dozen evaluations.
+     *
+     * Pass an [after] in the recent past to catch a phase that has only just happened —
+     * a full moon three hours ago is the one worth naming, not the one next month.
+     */
+    fun principalPhase(after: Instant, full: Boolean): Instant {
+        // Full and new are defined on ecliptic longitude: the moon 180 degrees from the
+        // sun, or level with it. Not on the lit fraction, whose extremum sits a little
+        // away from either because the moon rides a few degrees off the ecliptic.
+        fun f(t: Instant): Double {
+            val jd = julianDay(t)
+            val separation = position(jd).longitude - sunPosition(jd).longitude - if (full) PI else 0.0
+            // Wrapped to (-pi, pi], so it rises through zero at the moment itself.
+            return ((separation + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI
+        }
+
+        val step = 6 * 3600L
+        var lo = after
+        var loValue = f(lo)
+        // A lunation is 29.53 days; 31 covers one from any starting point.
+        for (i in 1..(31 * 24 * 3600L / step)) {
+            val hi = after.plusSeconds(i * step)
+            val hiValue = f(hi)
+            if (loValue < 0 && hiValue >= 0) {
+                return bisect(lo, hi, ::f)
+            }
+            lo = hi
+            loValue = hiValue
+        }
+        return lo
+    }
+
+    /** Narrows a sign change down to the minute. */
+    private fun bisect(start: Instant, end: Instant, f: (Instant) -> Double): Instant {
+        var lo = start
+        var hi = end
+        while (hi.epochSecond - lo.epochSecond > 60) {
+            val mid = Instant.ofEpochSecond((lo.epochSecond + hi.epochSecond) / 2)
+            if (f(mid) < 0) lo = mid else hi = mid
+        }
+        return hi
+    }
 
     /** Lit fraction of the disc, and the phase as a 0..1 cycle (0 new, .25 first quarter, .5 full). */
     fun illumination(instant: Instant): Illumination {

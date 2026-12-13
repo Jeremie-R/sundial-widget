@@ -21,6 +21,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.net.toUri
 import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -32,6 +33,7 @@ import com.roberrini.sundial.location.LatLon
 import com.roberrini.sundial.location.LocationSettings
 import com.roberrini.sundial.location.LocationSource
 import com.roberrini.sundial.settings.AppearanceUi
+import com.roberrini.sundial.settings.StyleTarget
 import com.roberrini.sundial.sun.DaySpan
 import com.roberrini.sundial.sun.SunTimesProvider
 import com.roberrini.sundial.util.DayTimeFormat
@@ -48,6 +50,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private lateinit var appearance: AppearanceUi
+    private lateinit var addWidget: Button
 
     private lateinit var locDevice: RadioButton
     private lateinit var locDeviceLabel: TextView
@@ -92,9 +95,10 @@ class SettingsActivity : AppCompatActivity() {
 
         appearance = AppearanceUi(this, findViewById(android.R.id.content)) {
             SundialWidgetUpdater.updateAll(this)
+            refreshAddButton()
         }
-        // Reached from a widget's own "reconfigure": start on that widget's size.
-        if (isConfigureFlow) appearance.show(configuredSize())
+        // Reached from a widget's own "reconfigure": open on that very widget.
+        if (isConfigureFlow) appearance.show(StyleTarget.Instance(appWidgetId, configuredSize()))
 
         locDevice.setOnClickListener { useDeviceLocation() }
         locCity.setOnClickListener { pickCity() }
@@ -103,25 +107,79 @@ class SettingsActivity : AppCompatActivity() {
             findViewById<View>(rowIdFor(slot)).setOnClickListener { pickAction(slot) }
         }
 
+        findViewById<View>(R.id.row_review).setOnClickListener { openStoreListing() }
+        findViewById<View>(R.id.row_feedback).setOnClickListener { sendFeedback() }
+        bindRow(R.id.row_review, R.string.row_review, R.string.row_review_value)
+        bindRow(R.id.row_feedback, R.string.row_feedback, R.string.row_feedback_value)
+        findViewById<TextView>(R.id.version_label).text =
+            getString(R.string.version_label, BuildConfig.VERSION_NAME)
+
         findViewById<Button>(R.id.done).setOnClickListener { save() }
-        findViewById<Button>(R.id.add_widget).apply {
+        addWidget = findViewById<Button>(R.id.add_widget).apply {
             // In the configure flow the widget is already being placed.
+            // In the configure flow the widget is already being placed; and a tile for a
+            // widget that exists has nothing to add.
             visibility = if (isConfigureFlow) View.GONE else View.VISIBLE
-            setOnClickListener { requestPinWidget(appearance.size) }
+            setOnClickListener { requestPinWidget(appearance.target.size) }
         }
 
         refreshLocationUi()
         refreshActions()
+        refreshAddButton()
         // First run: ask for the permission right away; the fallback is the city picker.
         if (savedInstanceState == null && LocationSettings.source(this) == null) useDeviceLocation()
     }
 
     override fun onResume() {
         super.onResume()
+        // A widget may have been added or dropped while we were away: rebuild the library.
+        if (::appearance.isInitialized) appearance.refresh()
         // The widget can't get a fix in the background, so refresh it whenever we're visible.
         if (LocationSettings.source(this) == LocationSource.DEVICE && LocationSettings.hasPermission(this)) {
             fetchDeviceLocation()
         }
+    }
+
+    /** Only a "new widget" tile has anything to add; a placed one is already there. */
+    private fun refreshAddButton() {
+        if (!::addWidget.isInitialized) return
+        addWidget.visibility =
+            if (!isConfigureFlow && appearance.editingTemplate) View.VISIBLE else View.GONE
+    }
+
+    private fun bindRow(id: Int, title: Int, value: Int) {
+        val row = findViewById<View>(id)
+        row.findViewById<TextView>(R.id.row_title).setText(title)
+        row.findViewById<TextView>(R.id.row_value).setText(value)
+    }
+
+    /** Play's own listing for the app, so a rating can be left where ratings count. */
+    private fun openStoreListing() {
+        val market = Intent(Intent.ACTION_VIEW, "market://details?id=$packageName".toUri())
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (market.resolveActivity(packageManager) != null) {
+            startActivity(market)
+            return
+        }
+        // No Play Store app (an emulator, a sideload): the web listing does the same job.
+        val web = Intent(
+            Intent.ACTION_VIEW,
+            "https://play.google.com/store/apps/details?id=$packageName".toUri(),
+        )
+        if (web.resolveActivity(packageManager) != null) startActivity(web)
+        else Toast.makeText(this, R.string.store_none, Toast.LENGTH_SHORT).show()
+    }
+
+    /**
+     * A mail draft to the app's address, with the version prefilled: a bug report that
+     * says which build it came from is worth a good deal more than one that doesn't.
+     */
+    private fun sendFeedback() {
+        val intent = Intent(Intent.ACTION_SENDTO, "mailto:$FEEDBACK_ADDRESS".toUri()).apply {
+            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.feedback_subject, BuildConfig.VERSION_NAME))
+        }
+        if (intent.resolveActivity(packageManager) != null) startActivity(intent)
+        else Toast.makeText(this, R.string.feedback_none, Toast.LENGTH_LONG).show()
     }
 
     private val isConfigureFlow: Boolean
@@ -132,6 +190,11 @@ class SettingsActivity : AppCompatActivity() {
         val provider = AppWidgetManager.getInstance(this).getAppWidgetInfo(appWidgetId)?.provider
             ?: return WidgetSize.MEDIUM
         return WidgetSize.entries.firstOrNull { it.provider.name == provider.className } ?: WidgetSize.MEDIUM
+    }
+
+    private companion object {
+        /** Where "send feedback" goes. */
+        const val FEEDBACK_ADDRESS = "contact@roberrini.com"
     }
 
     // ---- Location ----

@@ -2,6 +2,8 @@ package com.roberrini.sundial.moon
 
 import androidx.annotation.StringRes
 import com.roberrini.sundial.R
+import java.time.Duration
+import java.time.Instant
 
 /** The eight phase names, as the app labels them. */
 enum class MoonPhase(@param:StringRes val label: Int) {
@@ -48,9 +50,23 @@ data class MoonInfo(
     val illumination: Double,
     /** 0 = new, 0.25 = first quarter, 0.5 = full, 0.75 = last quarter. */
     val phase: Double,
+    /**
+     * The nearest full and new moon. Searched from a day in the past, so one that has
+     * only just happened is named rather than the one a month out: a full moon at two
+     * this morning is still tonight's news.
+     */
+    val full: Instant,
+    val new: Instant,
 ) {
     val phaseName: MoonPhase get() = MoonPhase.of(phase)
 
     /** After full, the moon is lit on the other limb; the renderer mirrors the disc. */
     val waning: Boolean get() = phase > 0.5
+
+    /** Whichever of the two principal phases is nearer to now; the one worth leading with. */
+    fun nearestPrincipal(now: Instant = Instant.now()): Pair<MoonPhase, Instant> {
+        val toFull = Duration.between(now, full).abs()
+        val toNew = Duration.between(now, new).abs()
+        return if (toFull <= toNew) MoonPhase.FULL to full else MoonPhase.NEW to new
+    }
 }

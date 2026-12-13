@@ -4,6 +4,8 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import com.roberrini.sundial.settings.AppearanceSettings
+import com.roberrini.sundial.settings.StyleTarget
 import android.os.Bundle
 
 /**
@@ -31,6 +33,13 @@ abstract class BaseSundialProvider(private val size: WidgetSize) : AppWidgetProv
     ) {
         // The user resized the widget: re-render bitmaps for the new sizes.
         SundialWidgetUpdater.update(context, appWidgetManager, intArrayOf(appWidgetId), size)
+    }
+
+    /** A widget taken off the home screen takes its settings with it. */
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        for (id in appWidgetIds) {
+            AppearanceSettings.forget(context, StyleTarget.Instance(id, size))
+        }
     }
 
     override fun onEnabled(context: Context) {

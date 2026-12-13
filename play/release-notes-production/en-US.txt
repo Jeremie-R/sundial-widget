@@ -1,5 +1,5 @@
-A second widget: a 1x1 that is nothing but the sun path, for a home screen with no room for a clock. Each size keeps its own look, background, twilight bar and night sun, so the two can match or deliberately not. Add either, or both.
+Every widget is now its own. Add as many as you like — each keeps its own look, colours, clock face and city, so two side by side can look nothing alike. Settings shows them as a library: pick one and change it.
 
-The 2x2 gains a "Just the dial" face for the same reason.
+Pin a widget to any of 109 cities and it shows that city's day, in that city's own time. A new City face writes the place's name where the date would go.
 
-The app's own screen is rebuilt too: today's sunrise and sunset up front, the length of the day under them, then the twilights and the moon.
+The moon section counts down to the next full and new moon, with the date and time of each.

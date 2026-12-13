@@ -11,6 +11,9 @@ enum class ClockFace(@param:StringRes val label: Int) {
     /** Four big digits in a 2x2 block, each tucked under the next. No date. */
     STACKED(R.string.face_stacked),
 
+    /** HH:MM on one line, with the widget's city beneath instead of the date. */
+    CITY(R.string.face_city),
+
     /** Hands, ticked by the launcher itself. */
     ANALOG(R.string.face_analog),
 
@@ -22,7 +25,16 @@ enum class ClockFace(@param:StringRes val label: Int) {
     ;
 
     /** Whether this face shows digits, and so takes the typeface options. */
-    val isDigital: Boolean get() = this == DIGITAL || this == STACKED
+    val isDigital: Boolean get() = this == DIGITAL || this == STACKED || this == CITY
+}
+
+/** How a city's name is written on the dial. */
+enum class CityLabel(@param:StringRes val label: Int) {
+    /** The whole name: "San Francisco". */
+    FULL(R.string.city_label_full),
+
+    /** Three letters, airport-board style: "SAN". Overridable per widget. */
+    SHORT(R.string.city_label_short),
 }
 
 /**

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.roberrini.sundial.settings.AppearanceSettings
+import com.roberrini.sundial.settings.StyleTarget
 import java.util.Date
 import java.util.concurrent.TimeUnit
 
@@ -32,12 +33,14 @@ object SundialUpdateScheduler {
     val MINUTE_INTERVAL_MS: Long = TimeUnit.MINUTES.toMillis(1)
 
     /**
-     * One alarm serves every size, so the fastest placed widget sets the pace. A size
+     * One alarm serves every widget, so the fastest placed one sets the pace. A widget
      * that isn't on a home screen doesn't get a say.
      */
     fun intervalFor(context: Context): Long {
         val needsMinutes = WidgetSize.entries.any { size ->
-            size.ids(context).isNotEmpty() && AppearanceSettings.style(context, size).drawsTimeInBitmap
+            size.ids(context).any { id ->
+                AppearanceSettings.style(context, StyleTarget.Instance(id, size)).drawsTimeInBitmap
+            }
         }
         return if (needsMinutes) MINUTE_INTERVAL_MS else UPDATE_INTERVAL_MS
     }

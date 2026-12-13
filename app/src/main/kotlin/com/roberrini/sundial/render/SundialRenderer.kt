@@ -47,6 +47,8 @@ object SundialRenderer {
     data class TextOverlay(
         val time: String,
         val date: String,
+        /** The widget's place, written as the user asked for it; "" when there is none. */
+        val city: String = "",
         val hour: String = time.substringBefore(':'),
         val minute: String = time.substringAfter(':'),
         val typeface: Typeface? = null,
@@ -363,6 +365,26 @@ object SundialRenderer {
             if (catchlight) canvas.drawCircle(x - r * 0.38f, y - r * 0.38f, r * 0.24f, fill(c.catchlight))
         }
 
+        /** The place's letters alone, centred: the one-cell widget's whole caption. */
+        private fun drawDialLabel(label: String, family: Typeface?, ts: TextStyle) {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = ts.time
+                textAlign = Paint.Align.CENTER
+                textSize = size * SMALL_LABEL_TEXT
+                typeface = family
+            }
+            // Long words shrink rather than run off the dial.
+            val widest = size * DIGITAL_WIDTH
+            val measured = paint.measureText(label)
+            if (measured > widest) paint.textSize *= widest / measured
+            val saved = canvas.saveLayer(
+                cx - size * 0.4f, cy - size * 0.2f, cx + size * 0.4f, cy + size * 0.2f, null,
+            )
+            canvas.drawText(label, cx, cy + paint.textSize * 0.36f, paint)
+            clearTracks(size * TRACK_GAP)
+            canvas.restoreToCount(saved)
+        }
+
         private fun drawText(text: TextOverlay) {
             val ts = textStyle(look, c)
             val family = text.typeface ?: Typeface.create(
@@ -378,8 +400,11 @@ object SundialRenderer {
             when (style.face) {
                 ClockFace.ANALOG -> drawPreviewHands()
                 ClockFace.STACKED -> drawStack(text.hour + text.minute, family, ts)
-                ClockFace.MOON, ClockFace.NONE -> Unit
-                ClockFace.DIGITAL -> {
+                ClockFace.MOON -> Unit
+                // The 1x1 has room for the place and nothing else.
+                ClockFace.NONE ->
+                    if (style.smallLabel && text.city.isNotBlank()) drawDialLabel(text.city, family, ts)
+                ClockFace.DIGITAL, ClockFace.CITY -> {
                     val time = paint(TIME_TEXT, ts.time, family)
                     // A bundled display face runs much wider than Roboto at the same point
                     // size, so pull it back to fit rather than let it leave the dial.
@@ -392,7 +417,8 @@ object SundialRenderer {
                         cx - size * 0.34f, cy - size * 0.16f, cx + size * 0.34f, cy + size * 0.22f, null,
                     )
                     canvas.drawText(text.time, cx, cy + size * 0.06f, time)
-                    canvas.drawText(text.date, cx, cy + size * 0.155f, paint(DATE_TEXT, ts.date, ClockFonts.date()))
+                    val second = if (style.face == ClockFace.CITY) text.city else text.date
+                    canvas.drawText(second, cx, cy + size * 0.155f, paint(DATE_TEXT, ts.date, ClockFonts.date()))
                     clearTracks(size * TRACK_GAP)
                     canvas.restoreToCount(saved)
                 }
@@ -587,6 +613,9 @@ object SundialRenderer {
 
     /** Widest the one-line time may run, as a fraction of the shorter edge. */
     private const val DIGITAL_WIDTH = 0.58f
+
+    /** The one-cell widget's place label, as a fraction of the dial. */
+    private const val SMALL_LABEL_TEXT = 0.20f
 
     /** Clearance left around the sun path where the one-line time runs under it. */
     private const val TRACK_GAP = 0.016f
