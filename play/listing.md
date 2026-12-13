@@ -33,16 +33,28 @@ A 24-hour dial runs from midnight at the bottom to noon at the top. An arc marks
 
 The times are the real ones for where you are, worked out on your phone.
 
-WIDGETS
+A LIBRARY OF WIDGETS
+Settings keeps a grid of the widgets you have made, with a + for another. Pick one and
+change anything about it, then put it on the home screen — as many copies as you like, or
+leave it in the list for later. No two have to look alike.
+
 • A 2x2 that resizes, with the time and date in the middle
 • A 1x1 that is nothing but the sun path, for when a clock would be too much
-• Keep a library of widgets — each with its own look, colours, face and city — and place any of them, as many times as you like
-• Pin a widget to any of 109 cities and it shows that city's day, in that city's time
+• Pin a widget to any of 109 cities: it shows that city's day, in that city's own time
 • Colours taken from your wallpaper on Android 12 and newer, light and dark
-• Six clock faces: digital, city, big overlapping stacked digits, analog hands, tonight's moon, or just the dial
-• Five typefaces for the digits, from a fat bubble face to a fine line
-• Five styles, from soft and rounded to high contrast
-• Ten background shapes, or none at all
+
+MAKE IT YOURS
+Thousands of combinations, and every widget carries its own:
+
+• Six clock faces — digital, city name, big overlapping stacked digits, analog hands,
+  tonight's moon, or just the dial with no clock at all
+• Five styles, from soft and rounded to high contrast, and five typefaces for the digits,
+  from a fat bubble face to a fine line
+• Nine background shapes — circle, squircle, four scalloped cookies, a clover, a burst,
+  a sun — or none at all
+• Six colour palettes, or follow your wallpaper; light, dark, or follow the system
+• Three-letter city codes you can rewrite yourself, so New York can read NYC
+• Smaller touches: the twilight bar, the sun at night, night sparkles, the moon's detail
 • Tap it to open the app, your alarms, your timers, or any app you choose
 
 IN THE APP
@@ -68,7 +80,7 @@ Sundial is free and open source: https://github.com/Jeremie-R/sundial-widget
 |---|---|---|
 | `icon-512.png` | App icon | 512×512, 32-bit PNG |
 | `feature-graphic.png` | Feature graphic | 1024×500, no alpha |
-| `screenshots/01…06.png` | Phone screenshots | 1080×1920 each (2–8 required) |
+| `screenshots/01…08.png` | Phone screenshots | 1080×1920 each (2–8 required) |
 
 A raw phone capture is 1280×2856, which is 2.23:1 — Play rejects anything where the long
 side is more than twice the short side, so each screenshot is composed onto a 1080×1920

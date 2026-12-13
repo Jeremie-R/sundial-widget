@@ -22,14 +22,26 @@ data class City(
     val zoneId: ZoneId get() = runCatching { ZoneId.of(zone) }.getOrDefault(ZoneId.systemDefault())
 
     /**
-     * Default short form for the city face: the first three letters, capitalised, with
-     * accents folded away so "São Paulo" reads SAO rather than SÃO.
+     * Default short form for the city face.
+     *
+     * One word gives its first three letters — Paris, PAR. Two or more give their
+     * initials, which is how people actually write them: New York is NY, not NEW. The
+     * little joining words are skipped, so Rio de Janeiro comes out RJ. Accents are
+     * folded away first, so São Paulo reads SP rather than SÃO.
      */
     val code: String
-        get() = Normalizer.normalize(name, Normalizer.Form.NFD)
-            .filter { it.isLetter() && it.code < 128 }
-            .take(3)
-            .uppercase(Locale.ROOT)
+        get() {
+            val words = Normalizer.normalize(name, Normalizer.Form.NFD)
+                .filter { it.isLetter() || it.isWhitespace() || it == '-' }
+                .filter { it.code < 128 }
+                .split(' ', '-')
+                .filter { it.length > 2 }
+            val joined = when {
+                words.size > 1 -> words.take(3).map { it.first() }.joinToString("")
+                else -> words.firstOrNull().orEmpty().take(3)
+            }
+            return joined.uppercase(Locale.ROOT)
+        }
 }
 
 /**

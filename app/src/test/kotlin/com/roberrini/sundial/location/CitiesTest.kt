@@ -20,10 +20,27 @@ class CitiesTest {
     }
 
     @Test
-    fun `the short code is three letters`() {
+    fun `one word gives three letters`() {
         assertEquals("PAR", Cities.byId("paris")!!.code)
-        // Accents and spaces are dropped before taking the three.
-        assertEquals("SAO", Cities.byId("saopaulo")!!.code)
-        assertEquals("NEW", Cities.byId("newyork")!!.code)
+        assertEquals("TOK", Cities.byId("tokyo")!!.code)
+        // "DC" is too short to count as a word of its own.
+        assertEquals("WAS", Cities.byId("washington")!!.code)
+    }
+
+    @Test
+    fun `several words give their initials`() {
+        assertEquals("NY", Cities.byId("newyork")!!.code)
+        assertEquals("LA", Cities.byId("losangeles")!!.code)
+        assertEquals("HK", Cities.byId("hongkong")!!.code)
+        // Accents folded, joining words skipped.
+        assertEquals("SP", Cities.byId("saopaulo")!!.code)
+        assertEquals("RJ", Cities.byId("rio")!!.code)
+    }
+
+    @Test
+    fun `every city gets a code of its own length`() {
+        for (city in Cities.all) {
+            assertTrue("${city.name} -> '${city.code}'", city.code.length in 2..3)
+        }
     }
 }
