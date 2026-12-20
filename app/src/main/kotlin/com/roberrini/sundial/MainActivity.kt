@@ -137,6 +137,9 @@ class MainActivity : AppCompatActivity() {
                 waning = moon.waning,
                 lit = MaterialColors.getColor(moonIcon, androidx.appcompat.R.attr.colorPrimary),
                 outline = MaterialColors.getColor(moonIcon, com.google.android.material.R.attr.colorOutline),
+                unlit = MaterialColors.getColor(moonIcon, com.google.android.material.R.attr.colorOutlineVariant),
+                // The app has room for the maria; the widget's 1x1 face does not.
+                detailed = true,
             ),
         )
         moonPhase.setText(moon.phaseName.label)
