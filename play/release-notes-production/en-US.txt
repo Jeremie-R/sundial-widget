@@ -1,5 +1,3 @@
-Settings now holds a library of widgets: a grid of the ones you have made, with a + for another. Pick one to change its look, colours, clock face, size and city, then put it on the home screen — or leave it in the list for later.
+The moon reads properly now. Its dark side is drawn rather than left blank, so the line between light and shadow is a real edge: a gibbous moon no longer looks the same as a full one, in the app or on the widget.
 
-Pin a widget to any of 109 cities and it shows that city's day, in that city's own time. A new City face writes the place's name where the date would go.
-
-The moon section counts down to the next full and new moon.
+The app's own moon shows the maria too, and they sit the right way round — filled where the sun falls on them, outlined where it does not.

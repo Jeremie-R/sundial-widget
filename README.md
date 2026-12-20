@@ -47,7 +47,7 @@ phone; Android will ask you to allow installs from whichever app you opened it w
 APK is the same build that goes to Play, and it is free either way — the Play listing
 charges for the convenience, not the software, which stays MIT-licensed here.
 
-- [`Sundial-0.7.0.apk`](Sundial-0.7.0.apk)
+- [`Sundial-0.7.1.apk`](Sundial-0.7.1.apk)
 
 On first launch the app asks for approximate location, so it can work out your sunrise and
 sunset. Decline and you can pick a city from a built-in list instead — either way nothing
