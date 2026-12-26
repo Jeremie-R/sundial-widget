@@ -52,7 +52,7 @@ Thousands of combinations, and every widget carries its own:
 • Six colour palettes, or follow your wallpaper; light, dark, or follow the system
 • Three-letter city codes you can rewrite yourself, so New York can read NYC
 • Smaller touches: the twilight bar, the sun at night, night sparkles
-• The moon drawn three ways — plain, with its maria, or photographed, with soft plains and rayed craters
+• The moon drawn three ways — plain, with its seas, or as a photograph, with Tycho's rays and a limb that falls away
 • Tap it to open the app, your alarms, your timers, or any app you choose
 
 IN THE APP
