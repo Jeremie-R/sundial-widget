@@ -103,10 +103,10 @@ object SundialRenderer {
             sizePx = (radius * 2).toInt().coerceAtLeast(8),
             illumination = moon.illumination,
             waning = moon.waning,
-            lit = colors.primary,
+            lit = colors.moonLit,
+            shadow = colors.moonShadow,
             outline = colors.outline,
-            unlit = colors.outlineVariant,
-            detailed = style.moonStyle == MoonStyle.DETAILED,
+            style = style.moonStyle,
         )
         canvas.drawBitmap(disc, width / 2f - disc.width / 2f, height / 2f - disc.height / 2f, null)
     }

@@ -43,8 +43,9 @@
     <string name="hands_fine">Fine</string>
     <string name="hands_regular">Regular</string>
     <string name="hands_bold">Bold</string>
-    <string name="moon_simple">Simple</string>
-    <string name="moon_detailed">Detailed</string>
+    <string name="moon_simple">Plain</string>
+    <string name="moon_detailed">Craters</string>
+    <string name="moon_realistic">Realistic</string>
     <string name="row_twilight">Twilight bar</string>
     <string name="twilight_plain">Plain</string>
     <string name="twilight_fading">Fading by twilight</string>

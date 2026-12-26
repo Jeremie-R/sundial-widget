@@ -108,4 +108,7 @@ enum class MoonStyle(@param:StringRes val label: Int) {
 
     /** The same disc with maria and craters shaded in. */
     DETAILED(R.string.moon_detailed),
+
+    /** A photographed moon: limb darkening, soft maria, rayed craters, soft terminator. */
+    REALISTIC(R.string.moon_realistic),
 }

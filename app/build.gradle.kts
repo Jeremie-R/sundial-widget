@@ -19,8 +19,8 @@ android {
         // Android 12: needed for Material You dynamic color (system_accent1_* etc.).
         minSdk = 31
         targetSdk = 37
-        versionCode = 10
-        versionName = "0.7.1"
+        versionCode = 11
+        versionName = "0.7.2"
     }
 
     signingConfigs {

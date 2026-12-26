@@ -20,6 +20,7 @@ import com.roberrini.sundial.moon.MoonInfo
 import com.roberrini.sundial.moon.MoonProvider
 import com.roberrini.sundial.render.DialPreview
 import com.roberrini.sundial.render.MoonRenderer
+import com.roberrini.sundial.render.MoonStyle
 import com.roberrini.sundial.sun.DaySpan
 import com.roberrini.sundial.sun.SunTimes
 import com.roberrini.sundial.sun.SunTimesProvider
@@ -135,11 +136,11 @@ class MainActivity : AppCompatActivity() {
                 sizePx = size,
                 illumination = moon.illumination,
                 waning = moon.waning,
-                lit = MaterialColors.getColor(moonIcon, androidx.appcompat.R.attr.colorPrimary),
+                lit = MaterialColors.getColor(moonIcon, com.google.android.material.R.attr.colorPrimaryContainer),
+                shadow = MaterialColors.getColor(moonIcon, com.google.android.material.R.attr.colorOnSurfaceVariant),
                 outline = MaterialColors.getColor(moonIcon, com.google.android.material.R.attr.colorOutline),
-                unlit = MaterialColors.getColor(moonIcon, com.google.android.material.R.attr.colorOutlineVariant),
-                // The app has room for the maria; the widget's 1x1 face does not.
-                detailed = true,
+                // The app's own moon is the photographed one; the widget can choose.
+                style = MoonStyle.REALISTIC,
             ),
         )
         moonPhase.setText(moon.phaseName.label)

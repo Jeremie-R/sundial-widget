@@ -1,3 +1,5 @@
-The moon reads properly now. Its dark side is drawn rather than left blank, so the line between light and shadow is a real edge: a gibbous moon no longer looks the same as a full one, in the app or on the widget.
+The moon was drawn the wrong way round: its lit side was the dark one, so a 92%-lit moon looked 92% in shadow. The lit side is now the bright side, and the phase reads at a glance.
 
-The app's own moon shows the maria too, and they sit the right way round — filled where the sun falls on them, outlined where it does not.
+A third moon to choose from: photographed, with the plains blurred into the highlands, Tycho's rays and a terminator that fades the way a sunrise does. The app's own moon uses it. Plain and Craters are still there.
+
+Craters no longer show on the shadowed side, where they never belonged.

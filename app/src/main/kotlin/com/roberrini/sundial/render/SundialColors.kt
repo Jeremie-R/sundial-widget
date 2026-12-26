@@ -22,6 +22,13 @@ data class SundialColors(
     @param:ColorInt val secondaryContainer: Int,
     @param:ColorInt val onSecondaryContainer: Int,
     @param:ColorInt val tertiary: Int,
+    /**
+     * The moon's two sides. Held as roles of their own because the phase is only
+     * readable when the lit side is plainly the brighter of the two, which no other
+     * pair of roles guarantees across light and dark.
+     */
+    @param:ColorInt val moonLit: Int,
+    @param:ColorInt val moonShadow: Int,
     /** Pure ink and ground for the high-contrast look. */
     @param:ColorInt val ink: Int,
     @param:ColorInt val ground: Int,
@@ -49,6 +56,8 @@ data class SundialColors(
                 secondaryContainer = c(android.R.color.system_accent2_700),
                 onSecondaryContainer = c(android.R.color.system_accent2_100),
                 tertiary = c(android.R.color.system_accent3_200),
+                moonLit = c(android.R.color.system_accent1_100),
+                moonShadow = c(android.R.color.system_neutral2_800),
                 ink = c(android.R.color.system_neutral1_0),
                 ground = c(android.R.color.system_neutral1_1000),
                 catchlight = CATCHLIGHT,
@@ -64,6 +73,8 @@ data class SundialColors(
                 secondaryContainer = c(android.R.color.system_accent2_100),
                 onSecondaryContainer = c(android.R.color.system_accent2_900),
                 tertiary = c(android.R.color.system_accent3_600),
+                moonLit = c(android.R.color.system_accent1_100),
+                moonShadow = c(android.R.color.system_neutral2_600),
                 ink = c(android.R.color.system_neutral1_1000),
                 ground = c(android.R.color.system_neutral1_0),
                 catchlight = CATCHLIGHT,
@@ -91,6 +102,7 @@ data class SundialColors(
                 primary = p(80.0), primaryContainer = p(30.0),
                 secondaryContainer = s(30.0), onSecondaryContainer = s(90.0),
                 tertiary = tt(80.0),
+                moonLit = p(88.0), moonShadow = nv(25.0),
                 ink = n(98.0), ground = n(2.0), catchlight = CATCHLIGHT,
             ) else SundialColors(
                 surface = n(98.0), surfaceContainer = n(94.0),
@@ -99,6 +111,7 @@ data class SundialColors(
                 primary = p(40.0), primaryContainer = p(90.0),
                 secondaryContainer = s(90.0), onSecondaryContainer = s(10.0),
                 tertiary = tt(40.0),
+                moonLit = p(92.0), moonShadow = nv(45.0),
                 ink = n(4.0), ground = n(100.0), catchlight = CATCHLIGHT,
             )
         }
