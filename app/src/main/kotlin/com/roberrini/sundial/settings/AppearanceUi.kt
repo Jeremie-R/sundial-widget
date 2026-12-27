@@ -420,15 +420,7 @@ class AppearanceUi(
     // ---- pickers ----
 
     private fun pickLook() = focusOn(R.string.row_style, {
-        val style = style()
-        val colors = AppearanceSettings.colors(context, design)
-        Look.entries.map { look ->
-            Choice(
-                context.getString(look.label),
-                renderSample(dp(CHOICE_DP), style.copy(look = look), colors),
-                look == style.look,
-            )
-        }
+        thumbs(Look.entries, SundialRenderer.Parts.DIAL, { it.label }, { s, v -> s.copy(look = v) }) { it.look }
     }) { AppearanceSettings.setLook(context, design, Look.entries[it]); changed() }
 
     /** The faces this look can carry. The counterweight's disc holds no second line. */
@@ -440,27 +432,17 @@ class AppearanceUi(
         }
 
     private fun pickFace() = focusOn(R.string.row_face, {
-        val style = style()
-        val colors = AppearanceSettings.colors(context, design)
-        facesFor(style.look).map { face ->
-            Choice(
-                context.getString(face.label),
-                renderSample(dp(CHOICE_DP), style.copy(face = face), colors),
-                face == style.face,
-            )
-        }
+        thumbs(
+            facesFor(style().look), SundialRenderer.Parts.CLOCK,
+            { it.label }, { s, v -> s.copy(face = v) },
+        ) { it.face }
     }) { AppearanceSettings.setFace(context, design, facesFor(style().look)[it]); changed() }
 
     private fun pickTypeface() = focusOn(R.string.row_typeface, {
-        val style = style()
-        val colors = AppearanceSettings.colors(context, design)
-        ClockTypeface.entries.map { typeface ->
-            Choice(
-                context.getString(typeface.label),
-                renderSample(dp(CHOICE_DP), style.copy(typeface = typeface), colors),
-                typeface == style.typeface,
-            )
-        }
+        thumbs(
+            ClockTypeface.entries, SundialRenderer.Parts.CLOCK,
+            { it.label }, { s, v -> s.copy(typeface = v) },
+        ) { it.typeface }
     }) { AppearanceSettings.setTypeface(context, design, ClockTypeface.entries[it]); changed() }
 
     private fun pickWeight() = choiceDialog(
@@ -473,43 +455,22 @@ class AppearanceUi(
         HandWeight.entries.indexOf(style().handWeight),
     ) { AppearanceSettings.setHandWeight(context, design, HandWeight.entries[it]); changed() }
 
-    private fun pickAnalogStyle() = choiceDialog(
-        R.string.row_analog, AnalogStyle.entries.map { context.getString(it.label) },
-        AnalogStyle.entries.indexOf(style().analogStyle),
-    ) { AppearanceSettings.setAnalogStyle(context, design, AnalogStyle.entries[it]); changed() }
-
-    private fun pickSunMarker() = choiceDialog(
-        R.string.row_sun_marker, SunMarker.entries.map { context.getString(it.label) },
-        SunMarker.entries.indexOf(style().sunMarker),
-    ) { AppearanceSettings.setSunMarker(context, design, SunMarker.entries[it]); changed() }
+    private fun pickSunMarker() = focusOn(R.string.row_sun_marker, {
+        thumbs(
+            SunMarker.entries, SundialRenderer.Parts.DIAL,
+            { it.label }, { s, v -> s.copy(sunMarker = v) },
+        ) { it.sunMarker }
+    }) { AppearanceSettings.setSunMarker(context, design, SunMarker.entries[it]); changed() }
 
     private fun pickStackColors() = focusOn(R.string.row_stack_colors, {
-        val style = style()
-        val colors = AppearanceSettings.colors(context, design)
-        StackColors.entries.map { stack ->
-            Choice(
-                context.getString(stack.label),
-                renderSample(dp(CHOICE_DP), style.copy(stackColors = stack), colors),
-                stack == style.stackColors,
-            )
-        }
+        thumbs(
+            StackColors.entries, SundialRenderer.Parts.CLOCK,
+            { it.label }, { s, v -> s.copy(stackColors = v, face = ClockFace.STACKED) },
+        ) { it.stackColors }
     }) { AppearanceSettings.setStackColors(context, design, StackColors.entries[it]); changed() }
 
-    private fun pickMoonStyle() = choiceDialog(
-        R.string.row_moon_style, MoonStyle.entries.map { context.getString(it.label) },
-        MoonStyle.entries.indexOf(style().moonStyle),
-    ) { AppearanceSettings.setMoonStyle(context, design, MoonStyle.entries[it]); changed() }
-
     private fun pickShape() = focusOn(R.string.row_shape, {
-        val style = style()
-        val colors = AppearanceSettings.colors(context, design)
-        Shape.entries.map { shape ->
-            Choice(
-                context.getString(shape.label),
-                renderSample(dp(CHOICE_DP), style.copy(shape = shape), colors),
-                shape == style.shape,
-            )
-        }
+        thumbs(Shape.entries, SundialRenderer.Parts.SHAPE, { it.label }, { s, v -> s.copy(shape = v) }) { it.shape }
     }) { AppearanceSettings.setShape(context, design, Shape.entries[it]); changed() }
 
     private fun pickHue(of: WidgetDesign?) {
@@ -582,10 +543,26 @@ class AppearanceUi(
             .show()
     }
 
-    private fun pickTwilightBar() = choiceDialog(
-        R.string.row_twilight, TwilightBar.entries.map { context.getString(it.label) },
-        TwilightBar.entries.indexOf(style().twilightBar),
-    ) { AppearanceSettings.setTwilightBar(context, design, TwilightBar.entries[it]); changed() }
+    private fun pickAnalogStyle() = focusOn(R.string.row_analog, {
+        thumbs(
+            AnalogStyle.entries, SundialRenderer.Parts.CLOCK,
+            { it.label }, { s, v -> s.copy(analogStyle = v, face = ClockFace.ANALOG) },
+        ) { it.analogStyle }
+    }) { AppearanceSettings.setAnalogStyle(context, design, AnalogStyle.entries[it]); changed() }
+
+    private fun pickMoonStyle() = focusOn(R.string.row_moon_style, {
+        thumbs(
+            MoonStyle.entries, SundialRenderer.Parts.CLOCK,
+            { it.label }, { s, v -> s.copy(moonStyle = v, face = ClockFace.MOON) },
+        ) { it.moonStyle }
+    }) { AppearanceSettings.setMoonStyle(context, design, MoonStyle.entries[it]); changed() }
+
+    private fun pickTwilightBar() = focusOn(R.string.row_twilight, {
+        thumbs(
+            TwilightBar.entries, SundialRenderer.Parts.DIAL,
+            { it.label }, { s, v -> s.copy(twilightBar = v) },
+        ) { it.twilightBar }
+    }) { AppearanceSettings.setTwilightBar(context, design, TwilightBar.entries[it]); changed() }
 
     private fun pickNightSun() = choiceDialog(
         R.string.row_night, NightSun.entries.map { context.getString(it.label) },
@@ -608,9 +585,36 @@ class AppearanceUi(
         style: SundialStyle,
         colors: SundialColors,
         of: WidgetDesign = design,
+        parts: SundialRenderer.Parts = SundialRenderer.Parts.ALL,
     ): Bitmap {
         val place = WidgetPlace.of(context, of)
-        return DialPreview.render(context, px, style, colors, place, WidgetPlace.labelFor(context, of, place))
+        return DialPreview.render(
+            context, px, style, colors, place, WidgetPlace.labelFor(context, of, place), parts,
+        )
+    }
+
+    /**
+     * The choices for one setting, each drawn with that setting's layer and nothing
+     * else: nine backgrounds differ in the background, not in nine copies of the same
+     * clock. [apply] puts the candidate into a style; [current] says which is in force.
+     */
+    private fun <T> thumbs(
+        entries: List<T>,
+        parts: SundialRenderer.Parts,
+        label: (T) -> Int,
+        apply: (SundialStyle, T) -> SundialStyle,
+        current: (SundialStyle) -> T,
+    ): List<Choice> {
+        val style = style()
+        val colors = AppearanceSettings.colors(context, design)
+        val now = current(style)
+        return entries.map { entry ->
+            Choice(
+                context.getString(label(entry)),
+                renderSample(dp(CHOICE_DP), apply(style, entry), colors, parts = parts),
+                entry == now,
+            )
+        }
     }
 
     private fun dp(value: Float): Int = (value * context.resources.displayMetrics.density).roundToInt()

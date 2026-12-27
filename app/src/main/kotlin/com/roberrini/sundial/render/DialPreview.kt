@@ -30,6 +30,7 @@ object DialPreview {
         colors: SundialColors,
         place: Place? = WidgetPlace.ofApp(context),
         label: String = "",
+        parts: SundialRenderer.Parts = SundialRenderer.Parts.ALL,
     ): Bitmap = SundialRenderer.render(
         width = sizePx,
         height = sizePx,
@@ -39,6 +40,7 @@ object DialPreview {
         style = style,
         text = overlay(context, style, place, label),
         moon = MoonProvider.today(place),
+        parts = parts,
     )
 
     /**

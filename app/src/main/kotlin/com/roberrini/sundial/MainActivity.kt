@@ -97,6 +97,7 @@ class MainActivity : AppCompatActivity() {
         compactGoldenNote = findViewById(R.id.compact_golden_note)
         compactTwilightLabel = findViewById(R.id.compact_twilight_label)
         densityButton = findViewById(R.id.button_density)
+        findViewById<View>(R.id.footer_settings).setOnClickListener { openSettings() }
         findViewById<View>(R.id.footer_review).setOnClickListener { AppLinks.rate(this) }
         findViewById<View>(R.id.footer_feedback).setOnClickListener { AppLinks.feedback(this) }
         findViewById<TextView>(R.id.footer_version).text =
@@ -112,7 +113,6 @@ class MainActivity : AppCompatActivity() {
         primaryButton = findViewById(R.id.button_primary)
         secondaryButton = findViewById(R.id.button_secondary)
 
-        findViewById<View>(R.id.button_settings).setOnClickListener { openSettings() }
         // The sun and moon need a location, and that's set in settings.
         location.setOnClickListener { openSettings() }
 

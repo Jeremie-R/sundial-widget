@@ -74,6 +74,28 @@ object SundialRenderer {
      * @param progress fraction of the 24h day elapsed: 0f = midnight, 0.5f = noon, 1f = next midnight
      * @param sunTimes today's daylight and twilight spans, in the same 0f..1f units
      */
+    /**
+     * Which of the three layers a drawing carries. The widget always draws all of
+     * them; a chooser draws only the one it is choosing, so its rows differ in that
+     * and in nothing else. Picking a background against nine copies of the same
+     * clock and the same sun path is picking it with the answer buried.
+     */
+    data class Parts(
+        /** The blob behind everything: the background shape. */
+        val shape: Boolean = true,
+        /** The ring: twilight, daylight, the sun and whatever marks it. */
+        val dial: Boolean = true,
+        /** What fills the middle: digits, a stack, hands, the moon. */
+        val clock: Boolean = true,
+    ) {
+        companion object {
+            val ALL = Parts()
+            val SHAPE = Parts(dial = false, clock = false)
+            val DIAL = Parts(shape = false, clock = false)
+            val CLOCK = Parts(shape = false, dial = false)
+        }
+    }
+
     fun render(
         width: Int,
         height: Int,
@@ -83,13 +105,16 @@ object SundialRenderer {
         style: SundialStyle,
         text: TextOverlay? = null,
         moon: MoonInfo? = null,
+        parts: Parts = Parts.ALL,
     ): Bitmap {
         require(width > 0 && height > 0) { "Bitmap size must be positive, got ${width}x$height" }
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        Face(canvas, width.toFloat(), height.toFloat(), progress.coerceIn(0f, 1f), sunTimes, colors, style, moon)
+        Face(canvas, width.toFloat(), height.toFloat(), progress.coerceIn(0f, 1f), sunTimes, colors, style, moon, parts)
             .draw(text)
-        if (style.face == ClockFace.MOON && moon != null) drawMoonOnFace(canvas, width, height, colors, style, moon)
+        if (parts.clock && style.face == ClockFace.MOON && moon != null) {
+            drawMoonOnFace(canvas, width, height, colors, style, moon)
+        }
         return bitmap
     }
 
@@ -178,6 +203,8 @@ object SundialRenderer {
         val style: SundialStyle,
         /** Only the twin-track look needs it: the moon's hours above the horizon. */
         val moon: MoonInfo? = null,
+        /** Which layers to draw: all of them, unless this is a chooser's thumbnail. */
+        val parts: Parts = Parts.ALL,
     ) {
         val size = min(width, height)
         val cx = width / 2f
@@ -278,15 +305,19 @@ object SundialRenderer {
             else ColorUtils.blendARGB(c.tertiary, c.primary, dayHeight(t))
 
         fun draw(text: TextOverlay?) {
-            drawBackground()
-            if (style.sparkles) drawSparkles()
+            if (parts.shape) drawBackground()
+            if (parts.dial && style.sparkles) drawSparkles()
             // The clock goes down before the sun path, so a big face can run under the
             // track rather than having to stay clear of it. The digits cut their own
             // gap for it: see clearTracks.
-            if (look == Look.COUNTERWEIGHT) drawWeightDisc()
-            if (text != null) drawText(text)
-            drawArcs()
-            drawSun()
+            if (parts.clock) {
+                if (look == Look.COUNTERWEIGHT) drawWeightDisc()
+                if (text != null) drawText(text)
+            }
+            if (parts.dial) {
+                drawArcs()
+                drawSun()
+            }
         }
 
         private fun drawBackground() {
@@ -802,6 +833,9 @@ object SundialRenderer {
          * having to stay small enough to keep out of its way.
          */
         private fun clearTracks(gap: Float) {
+            // Nothing to make way for when the tracks are not being drawn, and the
+            // gap would bite a hole out of the digits for a ring that is not there.
+            if (!parts.dial) return
             fun clear(width: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeCap = Paint.Cap.ROUND
