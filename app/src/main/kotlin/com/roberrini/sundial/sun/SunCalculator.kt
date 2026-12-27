@@ -22,6 +22,14 @@ object SunCalculator {
     private const val ZENITH_NAUTICAL = 102.0
     private const val ZENITH_ASTRONOMICAL = 108.0
 
+    /**
+     * The golden hour runs from the sun at 6 degrees up to 4 degrees down, which as
+     * zenith angles is 84 and 94. Photographers' numbers, not astronomers', but they
+     * are the ones people plan an evening around.
+     */
+    private const val ZENITH_GOLDEN_HIGH = 84.0
+    private const val ZENITH_GOLDEN_LOW = 94.0
+
     fun compute(latitude: Double, longitude: Double, date: LocalDate, zone: ZoneId): SunTimes {
         val offsetMinutes = zone.rules.getOffset(date.atStartOfDay(zone).toInstant()).totalSeconds / 60
         return SunTimes(
@@ -29,7 +37,27 @@ object SunCalculator {
             civil = span(latitude, longitude, date, ZENITH_CIVIL, offsetMinutes),
             nautical = span(latitude, longitude, date, ZENITH_NAUTICAL, offsetMinutes),
             astronomical = span(latitude, longitude, date, ZENITH_ASTRONOMICAL, offsetMinutes),
+            goldenMorning = golden(
+                span(latitude, longitude, date, ZENITH_GOLDEN_LOW, offsetMinutes),
+                span(latitude, longitude, date, ZENITH_GOLDEN_HIGH, offsetMinutes),
+                evening = false,
+            ),
+            goldenEvening = golden(
+                span(latitude, longitude, date, ZENITH_GOLDEN_LOW, offsetMinutes),
+                span(latitude, longitude, date, ZENITH_GOLDEN_HIGH, offsetMinutes),
+                evening = true,
+            ),
         )
+    }
+
+    /**
+     * The stretch between the two golden-hour elevations, at one end of the day. Only
+     * meaningful when both spans are real: on a day the sun never climbs to six degrees
+     * there is no golden hour to name, only a long one.
+     */
+    private fun golden(low: DaySpan, high: DaySpan, evening: Boolean): DaySpan {
+        if (low !is DaySpan.Between || high !is DaySpan.Between) return DaySpan.None
+        return if (evening) DaySpan.Between(high.end, low.end) else DaySpan.Between(low.start, high.start)
     }
 
     private fun span(lat: Double, lon: Double, date: LocalDate, zenith: Double, offsetMinutes: Int): DaySpan {

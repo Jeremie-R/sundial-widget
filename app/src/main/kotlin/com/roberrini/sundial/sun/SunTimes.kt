@@ -27,6 +27,9 @@ data class SunTimes(
     val civil: DaySpan,
     val nautical: DaySpan,
     val astronomical: DaySpan,
+    /** The low, warm light at each end of the day; None where the sun never climbs out of it. */
+    val goldenMorning: DaySpan = DaySpan.None,
+    val goldenEvening: DaySpan = DaySpan.None,
 ) {
     companion object {
         /** Used when no location is known: a 07:00–19:00 day with mid-latitude equinox twilights. */
@@ -35,6 +38,8 @@ data class SunTimes(
             civil = span(7 * 60 - 30, 19 * 60 + 30),
             nautical = span(7 * 60 - 65, 19 * 60 + 65),
             astronomical = span(7 * 60 - 100, 19 * 60 + 100),
+            goldenMorning = span(7 * 60 - 20, 7 * 60 + 40),
+            goldenEvening = span(19 * 60 - 40, 19 * 60 + 20),
         )
 
         private fun span(startMinutes: Int, endMinutes: Int) =

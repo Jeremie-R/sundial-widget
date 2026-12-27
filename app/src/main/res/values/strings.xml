@@ -7,15 +7,15 @@
     <string name="widget_small_description">One cell of sun path, in your wallpaper colours.</string>
 
     <string name="preview_description">Preview of the widget</string>
-    <string name="row_style">Style</string>
-    <string name="row_shape">Background</string>
+    <string name="row_style">Sun path</string>
+    <string name="row_shape">Background shape</string>
     <string name="row_hue">Colours</string>
     <string name="row_theme">Theme</string>
     <string name="row_face">Clock face</string>
     <string name="row_typeface">Typeface</string>
     <string name="row_weight">Weight</string>
     <string name="row_hands">Hands</string>
-    <string name="row_stack_colors">Digit colours</string>
+    <string name="row_stack_colors">Stacked colours</string>
     <string name="row_moon_style">Moon style</string>
     <string name="face_digital">Digital</string>
     <string name="face_stacked">Stacked</string>
@@ -29,6 +29,19 @@
     <string name="row_label_text">Letters</string>
     <string name="row_label_text_hint">Leave blank to use the city\'s own</string>
     <string name="row_small_label">Letters on the dial</string>
+    <string name="group_place">Place</string>
+    <string name="info_daylight">Daylight today</string>
+    <string name="info_golden">Golden hour</string>
+    <string name="countdown_daylight">of daylight left</string>
+    <string name="countdown_until_sunrise">until sunrise</string>
+    <string name="countdown_all_day">the sun does not set</string>
+    <string name="countdown_all_night">the sun does not rise</string>
+    <string name="group_dial">The dial</string>
+    <string name="group_clock">The clock</string>
+    <string name="group_colour">Colour</string>
+    <string name="group_dial_hint">What the ring is made of, and what sits on it.</string>
+    <string name="group_clock_hint">What fills the middle of the dial.</string>
+    <string name="group_colour_hint">This widget only. Other widgets keep their own.</string>
     <string name="row_widget_city">City</string>
     <string name="city_follow_app">Same as the app</string>
     <string name="typeface_modern">Modern</string>
@@ -49,7 +62,7 @@
     <string name="moon_emoji">Emoji</string>
     <string name="look_ticks">Ticks</string>
     <string name="look_comet">Comet</string>
-    <string name="look_twin">Twin track</string>
+    <string name="look_twin">Sun &amp; moon path</string>
     <string name="row_digits">Digits</string>
     <string name="digits_flat">Flat</string>
     <string name="digits_cube">Cube</string>
@@ -168,6 +181,8 @@
     <string name="info_range">%1$s – %2$s</string>
     <string name="landing_no_location">Set a location</string>
     <string name="info_daylight_value">%1$dh %2$02dm of daylight</string>
+    <string name="duration_hm">%1$dh %2$02dm</string>
+    <string name="duration_m">%1$dm</string>
     <string name="sun_all_day_short">All day</string>
     <string name="sun_none_short">None</string>
     <string name="moon_lit">%1$d%% lit</string>

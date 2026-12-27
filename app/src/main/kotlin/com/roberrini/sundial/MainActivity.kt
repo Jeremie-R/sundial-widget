@@ -20,6 +20,7 @@ import com.roberrini.sundial.location.LocationSettings
 import com.roberrini.sundial.location.LocationSource
 import com.roberrini.sundial.moon.MoonInfo
 import com.roberrini.sundial.moon.MoonProvider
+import com.roberrini.sundial.render.ClockFace
 import com.roberrini.sundial.render.DialPreview
 import com.roberrini.sundial.render.MoonRenderer
 import com.roberrini.sundial.render.MoonStyle
@@ -32,6 +33,7 @@ import com.roberrini.sundial.widget.WidgetSize
 import com.roberrini.sundial.settings.WidgetDesign
 import com.roberrini.sundial.util.DayTimeFormat
 import com.roberrini.sundial.util.RelativeTime
+import java.time.LocalTime
 import java.time.Duration
 import java.time.Instant
 import kotlin.math.roundToInt
@@ -46,7 +48,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var location: TextView
     private lateinit var sunrise: TextView
     private lateinit var sunset: TextView
-    private lateinit var daylight: TextView
+    private lateinit var countdownValue: TextView
+    private lateinit var countdownLabel: TextView
     private lateinit var moonIcon: ImageView
     private lateinit var moonPhase: TextView
     private lateinit var moonIllumination: TextView
@@ -64,7 +67,8 @@ class MainActivity : AppCompatActivity() {
         location = findViewById(R.id.location)
         sunrise = findViewById(R.id.sunrise_value)
         sunset = findViewById(R.id.sunset_value)
-        daylight = findViewById(R.id.daylight_value)
+        countdownValue = findViewById(R.id.countdown_value)
+        countdownLabel = findViewById(R.id.countdown_label)
         moonIcon = findViewById(R.id.moon_icon)
         moonPhase = findViewById(R.id.moon_phase)
         moonIllumination = findViewById(R.id.moon_illumination)
@@ -153,7 +157,12 @@ class MainActivity : AppCompatActivity() {
         widgetGrid.addView(view)
     }
 
-    /** The hero dial: the library's first widget, drawn exactly as it is on a home screen. */
+    /**
+     * The hero dial: the first widget's own path and colours, but with no clock in it.
+     * The middle belongs to the countdown here — the phone already shows the time at
+     * the top of the screen, and a widget's job on a home screen is not the app's job
+     * on its own page.
+     */
     private fun showDial() {
         val size = resources.getDimensionPixelSize(R.dimen.landing_dial_size)
         val main = WidgetLibrary.main(this)
@@ -161,7 +170,7 @@ class MainActivity : AppCompatActivity() {
         dial.setImageBitmap(
             DialPreview.render(
                 this, size,
-                AppearanceSettings.style(this, main),
+                AppearanceSettings.style(this, main).copy(face = ClockFace.NONE, smallLabel = false),
                 AppearanceSettings.colors(this, main),
                 place,
                 WidgetPlace.labelFor(this, main, place),
@@ -183,7 +192,9 @@ class MainActivity : AppCompatActivity() {
         // Sunrise and sunset are what anyone opens this for, so they get the headline.
         sunrise.text = single(sun.daylight, start = true)
         sunset.text = single(sun.daylight, start = false)
-        daylight.text = dayLength(sun.daylight)
+        showCountdown(sun)
+        infoRow(R.id.row_daylight, R.string.info_daylight, dayLength(sun.daylight))
+        infoRow(R.id.row_golden, R.string.info_golden, range(sun.goldenEvening))
         infoRow(R.id.row_civil, R.string.info_civil, range(sun.civil))
         infoRow(R.id.row_nautical, R.string.info_nautical, range(sun.nautical))
         infoRow(R.id.row_astronomical, R.string.info_astronomical, range(sun.astronomical))
@@ -203,8 +214,9 @@ class MainActivity : AppCompatActivity() {
                 lit = MaterialColors.getColor(moonIcon, com.google.android.material.R.attr.colorPrimaryContainer),
                 shadow = MaterialColors.getColor(moonIcon, com.google.android.material.R.attr.colorOnSurfaceVariant),
                 outline = MaterialColors.getColor(moonIcon, com.google.android.material.R.attr.colorOutline),
-                // The app's own moon is the photographed one; the widget can choose.
-                style = MoonStyle.REALISTIC,
+                // Whatever the first widget draws, so the page and the home screen
+                // agree: picking Emoji and still seeing the drawing here is a bug.
+                style = AppearanceSettings.style(this, WidgetLibrary.main(this)).moonStyle,
             ),
         )
         moonPhase.setText(moon.phaseName.label)
@@ -260,6 +272,36 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * The one figure the app is opened for, written inside the dial: how much daylight
+     * is left, or how long until it comes back. Everything else on the page is a detail
+     * next to it, so it is the only thing set in display type.
+     */
+    private fun showCountdown(sun: SunTimes) {
+        val now = LocalTime.now()
+        val t = (now.toSecondOfDay() / 86400f)
+        val span = sun.daylight
+        when {
+            span == DaySpan.All -> {
+                countdownValue.text = lengthOf(1f)
+                countdownLabel.setText(R.string.countdown_all_day)
+            }
+            span == DaySpan.None -> {
+                countdownValue.text = ""
+                countdownLabel.setText(R.string.countdown_all_night)
+            }
+            span is DaySpan.Between && span.contains(t) -> {
+                countdownValue.text = lengthOf((span.end - t + 1f) % 1f)
+                countdownLabel.setText(R.string.countdown_daylight)
+            }
+            span is DaySpan.Between -> {
+                countdownValue.text = lengthOf((span.start - t + 1f) % 1f)
+                countdownLabel.setText(R.string.countdown_until_sunrise)
+            }
+            else -> Unit
+        }
+    }
+
     private fun infoRow(rowId: Int, labelId: Int, value: String) {
         val row = findViewById<View>(rowId)
         row.findViewById<TextView>(R.id.info_label).setText(labelId)
@@ -280,13 +322,18 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    private fun dayLength(span: DaySpan): String {
-        val fraction = when (span) {
+    private fun dayLength(span: DaySpan): String = lengthOf(
+        when (span) {
             DaySpan.All -> 1f
             DaySpan.None -> 0f
             is DaySpan.Between -> (span.end - span.start + 1f) % 1f
-        }
+        },
+    )
+
+    /** A fraction of the day as hours and minutes; under an hour, just the minutes. */
+    private fun lengthOf(fraction: Float): String {
         val minutes = (fraction * 1440).roundToInt()
-        return getString(R.string.info_daylight_value, minutes / 60, minutes % 60)
+        return if (minutes < 60) getString(R.string.duration_m, minutes)
+        else getString(R.string.duration_hm, minutes / 60, minutes % 60)
     }
 }

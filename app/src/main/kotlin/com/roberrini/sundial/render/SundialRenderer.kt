@@ -393,9 +393,16 @@ object SundialRenderer {
                     canvas.drawArc(box, 90f + start * 360f, sweep * 360f, false, paint)
                 }
             }
-            if (!span.contains(t)) return
+            // The dot is always on the ring, so the face reads the same at every hour:
+            // filled while the moon is up, hollow while it is under the horizon.
             val (mx, my) = point(t, r)
-            canvas.drawCircle(mx, my, size * 0.020f, fill(c.onSurfaceVariant))
+            val dot = size * 0.020f
+            if (span.contains(t)) {
+                canvas.drawCircle(mx, my, dot, fill(c.onSurfaceVariant))
+            } else {
+                canvas.drawCircle(mx, my, dot, fill(ground))
+                canvas.drawCircle(mx, my, dot * 0.72f, stroke(size * 0.009f, c.onSurfaceVariant))
+            }
         }
 
         /** The moon's hours up, as a span of today; null when it never rises. */
@@ -481,7 +488,9 @@ object SundialRenderer {
                     Look.BEADS -> filledSun(sx, sy, sunRadius, c.tertiary, catchlight = true)
                     Look.TICKS -> filledSun(sx, sy, sunRadius, dayAccent, catchlight = false)
                     Look.COMET -> burstSun(sx, sy)
-                    Look.TWIN -> filledSun(sx, sy, sunRadius, dayAccent, catchlight = true)
+                    // No catchlight: on this look the sun is a plain disc, so the moon's
+                    // own dot on the inner ring is the only thing with a highlight to give.
+                    Look.TWIN -> filledSun(sx, sy, sunRadius, dayAccent, catchlight = false)
                 }
                 return
             }

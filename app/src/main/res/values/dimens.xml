@@ -4,7 +4,7 @@
     <dimen name="widget_time_text_size">20sp</dimen>
     <dimen name="widget_date_text_size">11sp</dimen>
 
-    <dimen name="landing_dial_size">200dp</dimen>
+    <dimen name="landing_dial_size">236dp</dimen>
     <dimen name="moon_icon_size">36dp</dimen>
     <dimen name="home_tile_size">86dp</dimen>
     <dimen name="home_tile_gap">10dp</dimen>
