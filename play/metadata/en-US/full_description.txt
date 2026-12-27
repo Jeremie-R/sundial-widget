@@ -2,11 +2,11 @@ Sundial replaces the clock face with the sky.
 
 A 24-hour dial runs from midnight at the bottom to noon at the top. An arc marks the hours between sunrise and sunset, a thin bar carries on to astronomical dawn and dusk, and the night is left blank. A small sun travels along it through the day, so a glance tells you how much daylight is left.
 
-The times are the real ones for where you are, worked out on your phone.
+It is a solar watch for Android, on your home screen rather than your wrist: the same idea as the solar dial watch face, drawn in Material You and worked out on your own phone for where you actually are.
 
 A LIBRARY OF WIDGETS
 
-Settings keeps a grid of the widgets you have made, with a + for another. Pick one and change anything about it, then put it on the home screen — as many copies as you like, or leave it in the list for later. No two have to look alike.
+The app keeps a grid of the widgets you have made, with a + for another. Tap one and it opens on its own, with the widget pinned to the top of the screen so you watch every change land. Then put it on the home screen — as many copies as you like, or leave it in the list for later. No two have to look alike.
 
 • A 2x2 that resizes, with the time and date in the middle
 • A 1x1 that is nothing but the sun path, for when a clock would be too much
@@ -17,19 +17,24 @@ MAKE IT YOURS
 
 Thousands of combinations, and every widget carries its own:
 
-• Six clock faces — digital, city name, big overlapping stacked digits, analog hands, tonight's moon, or just the dial with no clock at all
-• Five styles, from soft and rounded to high contrast, and five typefaces for the digits, from a fat bubble face to a fine line
+• Nine sun paths — soft and rounded, bold, a fine line, high contrast, beads, ticks, a comet's trail, a second track for the moon, and Counterweight, where the clock rides a disc pushed away from whatever is lit, so the face leans through the day
+• Three marks for the sun: a dot, a burst, or a notch cut through the track
+• Six clock faces — digital, city name, big overlapping stacked digits, analog hands, orbiting rings, tonight's moon, or just the dial with no clock at all
+• Five typefaces for the digits, from a fat bubble face to a fine line
 • Nine background shapes — circle, squircle, four scalloped cookies, a clover, a burst, a sun — or none at all
-• Six colour palettes, or follow your wallpaper; light, dark, or follow the system
+• Six colour palettes, or follow your wallpaper; light, dark, or follow the system; an optional tint that warms and cools as the day goes by
 • Three-letter city codes you can rewrite yourself, so New York can read NYC
 • Smaller touches: the twilight bar, the sun at night, night sparkles
-• The moon drawn three ways — plain, with its seas, or as a photograph, with Tycho's rays and a limb that falls away
+• The moon drawn four ways — plain, with its seas, as a photograph with Tycho's rays, or as your system's own emoji
 • Tap it to open the app, your alarms, your timers, or any app you choose
+
+Every chooser shows only the thing you are choosing. Pick a background and you see nine shapes, not nine copies of the same clock.
 
 IN THE APP
 
-• Today's sunrise and sunset up front, how long the day lasts, and the civil, nautical and astronomical twilights
+• Today's sunrise and sunset up front, how long the day lasts against yesterday, golden hour, and the civil, nautical and astronomical twilights
 • The moon: its phase drawn as it really looks tonight, how much of it is lit, when it rises and sets, and the countdown to the next full and new moon
+• A compact mode that folds the page down to the figures, on a switch
 • Shortcuts to your clock app's alarms and timers
 
 QUIET BY DESIGN

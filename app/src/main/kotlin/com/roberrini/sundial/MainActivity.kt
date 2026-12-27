@@ -35,6 +35,7 @@ import com.roberrini.sundial.util.AppLinks
 import com.roberrini.sundial.util.DayTimeFormat
 import com.roberrini.sundial.util.RelativeTime
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.Duration
 import java.time.Instant
 import kotlin.math.roundToInt
@@ -328,7 +329,7 @@ class MainActivity : AppCompatActivity() {
      * start of them when the next thing to happen is sunrise.
      */
     private fun showCompactTwilight(sun: SunTimes) {
-        val t = LocalTime.now().toSecondOfDay() / 86400f
+        val t = nowThere()
         val ending = sun.daylight.let { it == DaySpan.All || it is DaySpan.Between && it.contains(t) }
         compactTwilightLabel.setText(
             if (ending) R.string.twilight_tonight else R.string.twilight_morning,
@@ -381,7 +382,7 @@ class MainActivity : AppCompatActivity() {
      * above stays the widget's own picture, which is what it is here to show.
      */
     private fun showCountdown(sun: SunTimes) {
-        val t = LocalTime.now().toSecondOfDay() / 86400f
+        val t = nowThere()
         val span = sun.daylight
         countdownLine.text = when {
             span == DaySpan.All -> getString(R.string.countdown_all_day)
@@ -409,7 +410,7 @@ class MainActivity : AppCompatActivity() {
 
     /** This evening's low light: when it starts, and when it is gone. */
     private fun showGolden(sun: SunTimes) {
-        val t = LocalTime.now().toSecondOfDay() / 86400f
+        val t = nowThere()
         // Once this evening's light has gone, the card is about tomorrow's, or the
         // compact line would count 22 hours forward to a time that is already past.
         val today = sun.goldenEvening
@@ -436,6 +437,17 @@ class MainActivity : AppCompatActivity() {
         } else {
             getString(R.string.golden_in, lengthOf((span.start - t + 1f) % 1f))
         }
+    }
+
+    /**
+     * The time of day where the page is drawn for, as a fraction of a day. Not the
+     * phone's: pin the app to New York from Bordeaux and the phone's clock says it is
+     * the evening while New York is still at lunch, and every countdown reads the
+     * wrong side of the day.
+     */
+    private fun nowThere(): Float {
+        val zone = WidgetPlace.ofApp(this)?.zone ?: ZoneId.systemDefault()
+        return LocalTime.now(zone).toSecondOfDay() / 86400f
     }
 
     private fun infoRow(rowId: Int, labelId: Int, value: String) {

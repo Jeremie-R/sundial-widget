@@ -107,7 +107,9 @@ data class SundialStyle(
     val drawsTimeInBitmap: Boolean
         get() = when (face) {
             ClockFace.STACKED -> true
-            ClockFace.DIGITAL, ClockFace.CITY -> typeface.custom
+            // The counterweight writes the time off the middle of the dial, where the
+        // launcher's own clock view cannot put it, so it paints its own digits too.
+        ClockFace.DIGITAL, ClockFace.CITY -> typeface.custom || look == Look.COUNTERWEIGHT
             // Orbit's rings are part of the dial; only hands can be left to the launcher.
             // The counterweight's hands hang off the disc, not the middle, so the
         // launcher's own clock view cannot draw them: they go in the bitmap.
