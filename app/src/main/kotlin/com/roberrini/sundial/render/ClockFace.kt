@@ -111,4 +111,10 @@ enum class MoonStyle(@param:StringRes val label: Int) {
 
     /** A photographed moon: limb darkening, soft maria, rayed craters, soft terminator. */
     REALISTIC(R.string.moon_realistic),
+
+    /**
+     * The system's own moon emoji. Only eight steps, so the wedge is rougher than the
+     * drawn faces — but the moon it draws is the familiar one, which is the point.
+     */
+    EMOJI(R.string.moon_emoji),
 }

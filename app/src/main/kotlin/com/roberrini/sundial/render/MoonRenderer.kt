@@ -47,9 +47,13 @@ object MoonRenderer {
         val centre = sizePx / 2f
         val radius = centre * DISC_FRACTION
 
-        canvas.drawCircle(centre, centre, radius, fill(shadow))
-
         val fraction = illumination.coerceIn(0.0, 1.0).toFloat()
+        if (style == MoonStyle.EMOJI) {
+            drawEmoji(canvas, sizePx, centre, fraction, waning)
+            return bitmap
+        }
+
+        canvas.drawCircle(centre, centre, radius, fill(shadow))
         if (fraction > NOTHING_LIT) {
             // The lit area is the true fraction of the disc, with one exception: a
             // crescent thinner than the rim would be hidden behind it, so the sliver is
@@ -75,6 +79,8 @@ object MoonRenderer {
                 MoonStyle.SIMPLE -> Unit
                 MoonStyle.DETAILED -> drawMaria(canvas, centre, radius, lit, shadow, SEA_DEPTH_DRAWN)
                 MoonStyle.REALISTIC -> drawSurface(canvas, centre, radius, surface, shadow, litWidth)
+                // Returned above, before any of this was drawn.
+                MoonStyle.EMOJI -> Unit
             }
             canvas.restore()
 
@@ -221,6 +227,30 @@ object MoonRenderer {
         canvas.restore()
     }
 
+    /**
+     * The system's moon emoji, in whatever emoji font the phone carries. It has eight
+     * steps where the drawn faces have a continuous terminator, so the wedge is a
+     * rounding of tonight rather than tonight itself — but it is the moon everyone
+     * already knows, and it brings its own colour, which no palette tone can.
+     */
+    private fun drawEmoji(canvas: Canvas, sizePx: Int, centre: Float, fraction: Float, waning: Boolean) {
+        val glyph = when {
+            fraction < NEW_MOON -> PHASE_GLYPHS[0]
+            fraction >= FULL_MOON -> PHASE_GLYPHS[4]
+            fraction in QUARTER_LOW..QUARTER_HIGH -> if (waning) PHASE_GLYPHS[6] else PHASE_GLYPHS[2]
+            fraction < QUARTER_LOW -> if (waning) PHASE_GLYPHS[7] else PHASE_GLYPHS[1]
+            else -> if (waning) PHASE_GLYPHS[5] else PHASE_GLYPHS[3]
+        }
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = sizePx * EMOJI_SIZE
+            textAlign = Paint.Align.CENTER
+        }
+        // Centre on the glyph's own ink, not on the font's baseline: emoji sit high in
+        // the em box and a baseline-placed one hangs off the bottom of the dial.
+        val metrics = paint.fontMetrics
+        canvas.drawText(glyph, centre, centre - (metrics.ascent + metrics.descent) / 2f, paint)
+    }
+
     private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
         this.color = color
@@ -292,6 +322,21 @@ object MoonRenderer {
 
     /** How far Tycho's rays reach, as a multiple of the crater. */
     private const val RAY_REACH = 5f
+
+    /** New, waxing crescent, first quarter, waxing gibbous, full, then back round. */
+    private val PHASE_GLYPHS = listOf(
+        "\uD83C\uDF11", "\uD83C\uDF12", "\uD83C\uDF13", "\uD83C\uDF14",
+        "\uD83C\uDF15", "\uD83C\uDF16", "\uD83C\uDF17", "\uD83C\uDF18",
+    )
+
+    /** Where the eight steps fall. A quarter is anything close enough to half lit. */
+    private const val NEW_MOON = 0.04f
+    private const val FULL_MOON = 0.96f
+    private const val QUARTER_LOW = 0.46f
+    private const val QUARTER_HIGH = 0.54f
+
+    /** The glyph's em size against the bitmap: emoji draw smaller than their box. */
+    private const val EMOJI_SIZE = 0.95f
 
     private const val WHITE = 0xFFFFFFFF.toInt()
     private const val DISC_FRACTION = 0.92f
