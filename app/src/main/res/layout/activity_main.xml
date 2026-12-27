@@ -66,161 +66,202 @@
                 android:src="@drawable/ic_tune" />
         </LinearLayout>
 
+        <!-- Hero: the widget's own dial, the two times, and how much light is left -->
         <!--
-          The hero: the dial with the one figure people open the app for written
-          inside it. The dial is drawn with no clock face so the middle is free.
+          Deliberately the quietest card on the page: it holds the widget, and the
+          widget brings its own colour. Tinting underneath it would be two palettes
+          arguing. The accents go on the cards that hold only words.
         -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="8dp"
-            android:paddingBottom="18dp">
-
-            <ImageView
-                android:id="@+id/dial"
-                android:layout_width="@dimen/landing_dial_size"
-                android:layout_height="@dimen/landing_dial_size"
-                android:layout_gravity="center_horizontal"
-                android:contentDescription="@string/preview_description" />
+        <com.google.android.material.card.MaterialCardView
+            style="@style/SundialCard"
+            app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
 
             <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="@dimen/landing_dial_size"
-                android:layout_gravity="center_horizontal"
-                android:gravity="center"
-                android:orientation="vertical">
+                style="@style/SundialCardBody"
+                android:gravity="center_horizontal"
+                android:paddingTop="20dp"
+                android:paddingBottom="20dp">
 
-                <TextView
-                    android:id="@+id/countdown_value"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:maxLines="1"
-                    android:textAppearance="?attr/textAppearanceHeadlineMedium"
-                    android:textColor="?attr/colorOnSurface" />
+                <ImageView
+                    android:id="@+id/dial"
+                    android:layout_width="@dimen/landing_dial_size"
+                    android:layout_height="@dimen/landing_dial_size"
+                    android:contentDescription="@string/preview_description" />
 
-                <TextView
-                    android:id="@+id/countdown_label"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:letterSpacing="0.08"
-                    android:textAllCaps="true"
-                    android:textAppearance="?attr/textAppearanceLabelSmall"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
+                    android:layout_marginTop="14dp"
+                    android:baselineAligned="false"
+                    android:gravity="center_horizontal"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/sunrise_value"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?attr/textAppearanceHeadlineSmall"
+                            android:textColor="?attr/colorOnSurface" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:drawablePadding="5dp"
+                            android:gravity="center_vertical"
+                            android:text="@string/info_sunrise"
+                            android:textAppearance="?attr/textAppearanceLabelMedium"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            app:drawableStartCompat="@drawable/ic_sun_up" />
+                    </LinearLayout>
+
+                    <com.google.android.material.divider.MaterialDivider
+                        android:layout_width="1dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginHorizontal="8dp" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/sunset_value"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?attr/textAppearanceHeadlineSmall"
+                            android:textColor="?attr/colorOnSurface" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:drawablePadding="5dp"
+                            android:gravity="center_vertical"
+                            android:text="@string/info_sunset"
+                            android:textAppearance="?attr/textAppearanceLabelMedium"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            app:drawableStartCompat="@drawable/ic_sun_down" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- The figure people open the app for, under the two times it sits between -->
+                <TextView
+                    android:id="@+id/countdown_line"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_horizontal"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorPrimary" />
             </LinearLayout>
-        </FrameLayout>
+        </com.google.android.material.card.MaterialCardView>
 
-        <!-- Sunrise and sunset, side by side, under the dial they belong to -->
+        <!-- Two up: how long the day is, and when its best light falls -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:baselineAligned="false"
-            android:gravity="center_horizontal"
-            android:orientation="horizontal"
-            android:paddingBottom="4dp">
+            android:orientation="horizontal">
 
-            <LinearLayout
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_daylight"
+                style="@style/SundialCard"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
+                android:layout_marginEnd="6dp">
 
-                <TextView
-                    android:id="@+id/sunrise_value"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="?attr/textAppearanceHeadlineSmall"
-                    android:textColor="?attr/colorOnSurface" />
+                <LinearLayout style="@style/SundialCardBody">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:drawablePadding="5dp"
-                    android:gravity="center_vertical"
-                    android:text="@string/info_sunrise"
-                    android:textAppearance="?attr/textAppearanceLabelMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    app:drawableStartCompat="@drawable/ic_sun_up" />
-            </LinearLayout>
+                    <TextView
+                        style="@style/SundialCardLabel"
+                        android:text="@string/info_daylight" />
 
-            <com.google.android.material.divider.MaterialDivider
-                android:layout_width="1dp"
-                android:layout_height="match_parent"
-                android:layout_marginHorizontal="8dp" />
+                    <TextView
+                        android:id="@+id/daylight_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceTitleLarge"
+                        android:textColor="?attr/colorOnSurface" />
 
-            <LinearLayout
+                    <TextView
+                        android:id="@+id/daylight_note"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_golden"
+                style="@style/SundialCard"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
+                android:layout_marginStart="6dp"
+                app:cardBackgroundColor="?attr/colorTertiaryContainer">
 
-                <TextView
-                    android:id="@+id/sunset_value"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="?attr/textAppearanceHeadlineSmall"
-                    android:textColor="?attr/colorOnSurface" />
+                <LinearLayout style="@style/SundialCardBody">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:drawablePadding="5dp"
-                    android:gravity="center_vertical"
-                    android:text="@string/info_sunset"
-                    android:textAppearance="?attr/textAppearanceLabelMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    app:drawableStartCompat="@drawable/ic_sun_down" />
-            </LinearLayout>
+                    <TextView
+                        style="@style/SundialCardLabel"
+                        android:text="@string/info_golden" />
+
+                    <TextView
+                        android:id="@+id/golden_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceTitleLarge"
+                        android:textColor="?attr/colorOnTertiaryContainer" />
+
+                    <TextView
+                        android:id="@+id/golden_note"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
 
-        <!-- Sun -->
-        <com.google.android.material.divider.MaterialDivider style="@style/SundialRule" />
+        <!-- Twilight -->
+        <com.google.android.material.card.MaterialCardView style="@style/SundialCard">
 
-        <LinearLayout style="@style/SundialSection">
+            <LinearLayout style="@style/SundialCardBody">
 
-            <TextView
-                style="@style/SundialSectionTitle"
-                android:text="@string/section_sun" />
+                <TextView
+                    style="@style/SundialCardLabel"
+                    android:text="@string/section_twilight" />
 
-            <include android:id="@+id/row_daylight" layout="@layout/row_info" />
-            <include android:id="@+id/row_golden" layout="@layout/row_info" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="2dp"
-                android:text="@string/section_twilight"
-                android:textAppearance="?attr/textAppearanceLabelLarge"
-                android:textColor="?attr/colorOnSurfaceVariant" />
-
-            <include android:id="@+id/row_civil" layout="@layout/row_info" />
-            <include android:id="@+id/row_nautical" layout="@layout/row_info" />
-            <include android:id="@+id/row_astronomical" layout="@layout/row_info" />
-        </LinearLayout>
+                <include android:id="@+id/row_civil" layout="@layout/row_info" />
+                <include android:id="@+id/row_nautical" layout="@layout/row_info" />
+                <include android:id="@+id/row_astronomical" layout="@layout/row_info" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- Moon -->
-        <LinearLayout
+        <com.google.android.material.card.MaterialCardView
             android:id="@+id/moon_section"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
+            style="@style/SundialCard"
+            app:cardBackgroundColor="?attr/colorSecondaryContainer">
 
-            <com.google.android.material.divider.MaterialDivider style="@style/SundialRule" />
-
-            <LinearLayout style="@style/SundialSection">
+            <LinearLayout style="@style/SundialCardBody">
 
                 <TextView
-                    style="@style/SundialSectionTitle"
+                    style="@style/SundialCardLabel"
                     android:text="@string/section_moon" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginBottom="6dp"
+                    android:layout_marginBottom="4dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -242,7 +283,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:textAppearance="?attr/textAppearanceBodyLarge"
-                            android:textColor="?attr/colorOnSurface" />
+                            android:textColor="?attr/colorOnSecondaryContainer" />
 
                         <TextView
                             android:id="@+id/moon_illumination"
@@ -258,7 +299,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
                         android:gravity="end"
-                        android:textAppearance="?attr/textAppearanceTitleSmall"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
                         android:textColor="?attr/colorPrimary" />
                 </LinearLayout>
 
@@ -267,15 +308,15 @@
                 <include android:id="@+id/row_full_moon" layout="@layout/row_info" />
                 <include android:id="@+id/row_new_moon" layout="@layout/row_info" />
             </LinearLayout>
-        </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- The widget library, so the thing people bought the app for is on the page -->
-        <com.google.android.material.divider.MaterialDivider style="@style/SundialRule" />
+        <com.google.android.material.card.MaterialCardView style="@style/SundialCard">
 
-        <LinearLayout style="@style/SundialSection">
+        <LinearLayout style="@style/SundialCardBody">
 
             <TextView
-                style="@style/SundialSectionTitle"
+                style="@style/SundialCardLabel"
                 android:text="@string/home_widgets" />
 
             <TextView
@@ -293,6 +334,7 @@
                 android:layout_marginTop="14dp"
                 android:columnCount="3" />
         </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
     </LinearLayout>
     </ScrollView>

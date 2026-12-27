@@ -12,8 +12,18 @@ object SunTimesProvider {
     fun today(context: Context): SunTimes = today(WidgetPlace.ofApp(context))
 
     /** Today where [place] is, in that place's own time zone. */
-    fun today(place: Place?): SunTimes {
+    fun today(place: Place?): SunTimes = on(place, 0)
+
+    /**
+     * The sun [daysFromToday] either side of today, so the app can say how much the
+     * day has gained or lost. Counted in that place's own time zone, which is the only
+     * place "yesterday" means anything.
+     */
+    fun on(context: Context, daysFromToday: Long): SunTimes = on(WidgetPlace.ofApp(context), daysFromToday)
+
+    fun on(place: Place?, daysFromToday: Long): SunTimes {
         if (place == null) return SunTimes.DEFAULT
-        return SunCalculator.compute(place.lat, place.lon, LocalDate.now(place.zone), place.zone)
+        val date = LocalDate.now(place.zone).plusDays(daysFromToday)
+        return SunCalculator.compute(place.lat, place.lon, date, place.zone)
     }
 }

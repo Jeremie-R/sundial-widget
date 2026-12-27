@@ -20,7 +20,6 @@ import com.roberrini.sundial.location.LocationSettings
 import com.roberrini.sundial.location.LocationSource
 import com.roberrini.sundial.moon.MoonInfo
 import com.roberrini.sundial.moon.MoonProvider
-import com.roberrini.sundial.render.ClockFace
 import com.roberrini.sundial.render.DialPreview
 import com.roberrini.sundial.render.MoonRenderer
 import com.roberrini.sundial.render.MoonStyle
@@ -48,8 +47,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var location: TextView
     private lateinit var sunrise: TextView
     private lateinit var sunset: TextView
-    private lateinit var countdownValue: TextView
-    private lateinit var countdownLabel: TextView
+    private lateinit var countdownLine: TextView
+    private lateinit var daylightValue: TextView
+    private lateinit var daylightNote: TextView
+    private lateinit var goldenValue: TextView
+    private lateinit var goldenNote: TextView
     private lateinit var moonIcon: ImageView
     private lateinit var moonPhase: TextView
     private lateinit var moonIllumination: TextView
@@ -67,8 +69,11 @@ class MainActivity : AppCompatActivity() {
         location = findViewById(R.id.location)
         sunrise = findViewById(R.id.sunrise_value)
         sunset = findViewById(R.id.sunset_value)
-        countdownValue = findViewById(R.id.countdown_value)
-        countdownLabel = findViewById(R.id.countdown_label)
+        countdownLine = findViewById(R.id.countdown_line)
+        daylightValue = findViewById(R.id.daylight_value)
+        daylightNote = findViewById(R.id.daylight_note)
+        goldenValue = findViewById(R.id.golden_value)
+        goldenNote = findViewById(R.id.golden_note)
         moonIcon = findViewById(R.id.moon_icon)
         moonPhase = findViewById(R.id.moon_phase)
         moonIllumination = findViewById(R.id.moon_illumination)
@@ -157,12 +162,7 @@ class MainActivity : AppCompatActivity() {
         widgetGrid.addView(view)
     }
 
-    /**
-     * The hero dial: the first widget's own path and colours, but with no clock in it.
-     * The middle belongs to the countdown here — the phone already shows the time at
-     * the top of the screen, and a widget's job on a home screen is not the app's job
-     * on its own page.
-     */
+    /** The hero dial: the library's first widget, drawn exactly as it is on a home screen. */
     private fun showDial() {
         val size = resources.getDimensionPixelSize(R.dimen.landing_dial_size)
         val main = WidgetLibrary.main(this)
@@ -170,7 +170,7 @@ class MainActivity : AppCompatActivity() {
         dial.setImageBitmap(
             DialPreview.render(
                 this, size,
-                AppearanceSettings.style(this, main).copy(face = ClockFace.NONE, smallLabel = false),
+                AppearanceSettings.style(this, main),
                 AppearanceSettings.colors(this, main),
                 place,
                 WidgetPlace.labelFor(this, main, place),
@@ -193,8 +193,8 @@ class MainActivity : AppCompatActivity() {
         sunrise.text = single(sun.daylight, start = true)
         sunset.text = single(sun.daylight, start = false)
         showCountdown(sun)
-        infoRow(R.id.row_daylight, R.string.info_daylight, dayLength(sun.daylight))
-        infoRow(R.id.row_golden, R.string.info_golden, range(sun.goldenEvening))
+        showDayLength(sun)
+        showGolden(sun)
         infoRow(R.id.row_civil, R.string.info_civil, range(sun.civil))
         infoRow(R.id.row_nautical, R.string.info_nautical, range(sun.nautical))
         infoRow(R.id.row_astronomical, R.string.info_astronomical, range(sun.astronomical))
@@ -273,33 +273,47 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * The one figure the app is opened for, written inside the dial: how much daylight
-     * is left, or how long until it comes back. Everything else on the page is a detail
-     * next to it, so it is the only thing set in display type.
+     * The one figure people open the app for: how much daylight is left, or how long
+     * until it comes back. A quiet line under the two times it sits between — the dial
+     * above stays the widget's own picture, which is what it is here to show.
      */
     private fun showCountdown(sun: SunTimes) {
-        val now = LocalTime.now()
-        val t = (now.toSecondOfDay() / 86400f)
+        val t = LocalTime.now().toSecondOfDay() / 86400f
         val span = sun.daylight
-        when {
-            span == DaySpan.All -> {
-                countdownValue.text = lengthOf(1f)
-                countdownLabel.setText(R.string.countdown_all_day)
-            }
-            span == DaySpan.None -> {
-                countdownValue.text = ""
-                countdownLabel.setText(R.string.countdown_all_night)
-            }
-            span is DaySpan.Between && span.contains(t) -> {
-                countdownValue.text = lengthOf((span.end - t + 1f) % 1f)
-                countdownLabel.setText(R.string.countdown_daylight)
-            }
-            span is DaySpan.Between -> {
-                countdownValue.text = lengthOf((span.start - t + 1f) % 1f)
-                countdownLabel.setText(R.string.countdown_until_sunrise)
-            }
-            else -> Unit
+        countdownLine.text = when {
+            span == DaySpan.All -> getString(R.string.countdown_all_day)
+            span == DaySpan.None -> getString(R.string.countdown_all_night)
+            span is DaySpan.Between && span.contains(t) ->
+                getString(R.string.countdown_daylight, lengthOf((span.end - t + 1f) % 1f))
+            span is DaySpan.Between ->
+                getString(R.string.countdown_until_sunrise, lengthOf((span.start - t + 1f) % 1f))
+            else -> ""
         }
+    }
+
+    /** How long today is, and the minute or two that separates it from yesterday. */
+    private fun showDayLength(sun: SunTimes) {
+        daylightValue.text = dayLength(sun.daylight)
+        val today = lengthFraction(sun.daylight)
+        val yesterday = lengthFraction(SunTimesProvider.on(this, -1).daylight)
+        val delta = ((today - yesterday) * 1440).roundToInt()
+        daylightNote.text = when {
+            delta > 0 -> getString(R.string.daylight_note_longer, lengthOf(delta / 1440f))
+            delta < 0 -> getString(R.string.daylight_note_shorter, lengthOf(-delta / 1440f))
+            else -> getString(R.string.daylight_note_same)
+        }
+    }
+
+    /** This evening's low light: when it starts, and when it is gone. */
+    private fun showGolden(sun: SunTimes) {
+        val span = sun.goldenEvening
+        if (span !is DaySpan.Between) {
+            goldenValue.setText(R.string.golden_none)
+            goldenNote.text = ""
+            return
+        }
+        goldenValue.text = DayTimeFormat.of(this, span.start)
+        goldenNote.text = getString(R.string.golden_until, DayTimeFormat.of(this, span.end))
     }
 
     private fun infoRow(rowId: Int, labelId: Int, value: String) {
@@ -322,13 +336,13 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    private fun dayLength(span: DaySpan): String = lengthOf(
-        when (span) {
-            DaySpan.All -> 1f
-            DaySpan.None -> 0f
-            is DaySpan.Between -> (span.end - span.start + 1f) % 1f
-        },
-    )
+    private fun dayLength(span: DaySpan): String = lengthOf(lengthFraction(span))
+
+    private fun lengthFraction(span: DaySpan): Float = when (span) {
+        DaySpan.All -> 1f
+        DaySpan.None -> 0f
+        is DaySpan.Between -> (span.end - span.start + 1f) % 1f
+    }
 
     /** A fraction of the day as hours and minutes; under an hour, just the minutes. */
     private fun lengthOf(fraction: Float): String {

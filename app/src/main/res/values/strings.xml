@@ -32,8 +32,13 @@
     <string name="group_place">Place</string>
     <string name="info_daylight">Daylight today</string>
     <string name="info_golden">Golden hour</string>
-    <string name="countdown_daylight">of daylight left</string>
-    <string name="countdown_until_sunrise">until sunrise</string>
+    <string name="golden_until">until %1$s</string>
+    <string name="golden_none">Not today</string>
+    <string name="daylight_note_longer">%1$s longer than yesterday</string>
+    <string name="daylight_note_shorter">%1$s shorter than yesterday</string>
+    <string name="daylight_note_same">the same as yesterday</string>
+    <string name="countdown_daylight">%1$s of daylight left</string>
+    <string name="countdown_until_sunrise">%1$s until sunrise</string>
     <string name="countdown_all_day">the sun does not set</string>
     <string name="countdown_all_night">the sun does not rise</string>
     <string name="group_dial">The dial</string>
