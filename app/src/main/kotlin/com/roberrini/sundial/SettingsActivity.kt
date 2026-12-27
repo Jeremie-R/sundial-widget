@@ -101,9 +101,12 @@ class SettingsActivity : AppCompatActivity() {
             val size = configuredSize()
             appearance.configure(WidgetLibrary.designFor(this, appWidgetId, size), size)
         } else {
-            // Reached from a tile on the home screen: open on that widget, as an editor.
+            // Reached from a tile on the home screen: this is that widget's own editor,
+            // so the library and the app's own settings step aside and back is the way out.
             val wanted = intent.getIntExtra(EXTRA_DESIGN_ID, -1)
-            WidgetLibrary.byId(this, wanted)?.let { appearance.show(it) }
+            WidgetLibrary.byId(this, wanted)?.let { design ->
+                appearance.editOne(design) { finish() }
+            }
         }
 
         locDevice.setOnClickListener { useDeviceLocation() }

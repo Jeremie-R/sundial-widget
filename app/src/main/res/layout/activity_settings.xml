@@ -5,13 +5,76 @@
   Picking a tile points the preview and every style row below at that widget, so the
   rows are the same rows however many widgets there are.
 -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:clipToPadding="false"
-    android:fillViewport="true"
-    android:fitsSystemWindows="true">
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <!--
+      Editing one widget: the thing being changed stays on screen while the rows
+      scroll under it, so nobody has to scroll back up to see what a choice did.
+    -->
+    <LinearLayout
+        android:id="@+id/edit_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/colorSurfaceContainer"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="10dp"
+        android:visibility="gone">
+
+        <ImageButton
+            android:id="@+id/edit_back"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/edit_back"
+            android:src="@drawable/ic_back" />
+
+        <ImageView
+            android:id="@+id/edit_preview"
+            android:layout_width="88dp"
+            android:layout_height="88dp"
+            android:layout_marginStart="4dp"
+            android:contentDescription="@string/preview_description" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/edit_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:textColor="?attr/colorOnSurface" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/edit_saved"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -23,6 +86,7 @@
         android:paddingBottom="28dp">
 
         <TextView
+            android:id="@+id/settings_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
@@ -34,10 +98,12 @@
         <LinearLayout style="@style/SundialSection">
 
             <TextView
+                android:id="@+id/widgets_title"
                 style="@style/SundialSectionTitle"
                 android:text="@string/widgets_title" />
 
             <TextView
+                android:id="@+id/widgets_hint"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
@@ -53,6 +119,7 @@
                 android:columnCount="4" />
 
             <FrameLayout
+                android:id="@+id/preview_frame"
                 android:layout_width="match_parent"
                 android:layout_height="192dp"
                 android:layout_marginTop="16dp">
@@ -140,6 +207,7 @@
             <!-- Shape first: it decides what everything else is drawn on. -->
             <include android:id="@+id/row_shape" layout="@layout/row_setting" />
             <include android:id="@+id/row_look" layout="@layout/row_setting" />
+            <include android:id="@+id/row_sun_marker" layout="@layout/row_setting" />
             <include android:id="@+id/row_twilight" layout="@layout/row_setting" />
             <include android:id="@+id/row_night" layout="@layout/row_setting" />
 
@@ -202,6 +270,13 @@
         </LinearLayout>
 
         <!-- Colour: this screen's own palette; each widget carries its own -->
+        <!-- Everything the app owns rather than this one widget; set aside while editing one. -->
+        <LinearLayout
+            android:id="@+id/app_only"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
         <com.google.android.material.divider.MaterialDivider style="@style/SundialRule" />
 
         <LinearLayout style="@style/SundialSection">
@@ -316,6 +391,8 @@
                 android:textColor="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
 
+        </LinearLayout>
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/done"
             android:layout_width="match_parent"
@@ -324,4 +401,5 @@
             android:text="@string/done" />
 
     </LinearLayout>
-</ScrollView>
+    </ScrollView>
+</LinearLayout>

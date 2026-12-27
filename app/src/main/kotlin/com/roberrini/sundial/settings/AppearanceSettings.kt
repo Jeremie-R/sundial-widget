@@ -20,6 +20,7 @@ import com.roberrini.sundial.render.MoonStyle
 import com.roberrini.sundial.render.NightSun
 import com.roberrini.sundial.render.Shape
 import com.roberrini.sundial.render.StackColors
+import com.roberrini.sundial.render.SunMarker
 import com.roberrini.sundial.render.SundialColors
 import com.roberrini.sundial.render.SundialStyle
 import com.roberrini.sundial.render.TwilightBar
@@ -64,6 +65,7 @@ object AppearanceSettings {
     private const val KEY_DAY_TINT = "day_tint"
     private const val KEY_TWILIGHT_BAR = "twilight_bar"
     private const val KEY_NIGHT_SUN = "night_sun"
+    private const val KEY_SUN_MARKER = "sun_marker"
     private const val KEY_SPARKLES = "sparkles"
     private const val KEY_CITY_LABEL = "city_label"
     private const val KEY_LABEL_TEXT = "label_text"
@@ -76,7 +78,7 @@ object AppearanceSettings {
     private val ALL_KEYS = listOf(
         KEY_LOOK, KEY_SHAPE, KEY_FACE, KEY_TYPEFACE, KEY_WEIGHT, KEY_HAND_WEIGHT,
         KEY_STACK_COLORS, KEY_MOON_STYLE, KEY_DIGIT_STYLE, KEY_ANALOG_STYLE, KEY_DAY_TINT,
-        KEY_TWILIGHT_BAR, KEY_NIGHT_SUN, KEY_SPARKLES,
+        KEY_TWILIGHT_BAR, KEY_NIGHT_SUN, KEY_SUN_MARKER, KEY_SPARKLES,
         KEY_CITY_LABEL, KEY_LABEL_TEXT, KEY_SMALL_LABEL, KEY_HUE, KEY_THEME, KEY_CITY,
     )
 
@@ -90,6 +92,7 @@ object AppearanceSettings {
             shape = p.enum(design + KEY_SHAPE, d.shape),
             twilightBar = p.enum(design + KEY_TWILIGHT_BAR, d.twilightBar),
             nightSun = p.enum(design + KEY_NIGHT_SUN, d.nightSun),
+            sunMarker = p.enum(design + KEY_SUN_MARKER, d.sunMarker),
             sparkles = p.getBoolean(design + KEY_SPARKLES, d.sparkles),
             // Nothing legible fits in a single cell, so the small widget is the dial alone.
             face = if (design.size.showsClock) p.enum(design + KEY_FACE, d.face) else ClockFace.NONE,
@@ -110,6 +113,7 @@ object AppearanceSettings {
     fun setShape(c: Context, d: WidgetDesign, v: Shape) = put(c, d + KEY_SHAPE, v.name)
     fun setTwilightBar(c: Context, d: WidgetDesign, v: TwilightBar) = put(c, d + KEY_TWILIGHT_BAR, v.name)
     fun setNightSun(c: Context, d: WidgetDesign, v: NightSun) = put(c, d + KEY_NIGHT_SUN, v.name)
+    fun setSunMarker(c: Context, d: WidgetDesign, v: SunMarker) = put(c, d + KEY_SUN_MARKER, v.name)
     fun setFace(c: Context, d: WidgetDesign, v: ClockFace) = put(c, d + KEY_FACE, v.name)
     fun setTypeface(c: Context, d: WidgetDesign, v: ClockTypeface) = put(c, d + KEY_TYPEFACE, v.name)
     fun setWeight(c: Context, d: WidgetDesign, v: ClockWeight) = put(c, d + KEY_WEIGHT, v.name)

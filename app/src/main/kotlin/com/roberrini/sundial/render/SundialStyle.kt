@@ -19,6 +19,12 @@ enum class Look(@param:StringRes val label: Int) {
 
     /** The sun's track, and a second one inside it for the moon's hours up. */
     TWIN(R.string.look_twin),
+
+    /**
+     * A ticked ring with the clock on a disc that is pushed away from whatever is
+     * lit, so the face leans through the day and is never symmetric.
+     */
+    COUNTERWEIGHT(R.string.look_counterweight),
 }
 
 /** Background silhouette behind the dial. */
@@ -50,12 +56,27 @@ enum class TwilightBar(@param:StringRes val label: Int) {
     FADING(R.string.twilight_fading),
 }
 
+/**
+ * What marks the sun on its track. Every look has always drawn a disc; these are
+ * the shapes that are worth drawing instead, and they work on any of them.
+ */
+enum class SunMarker(@param:StringRes val label: Int) {
+    /** Whatever disc the look draws for itself. */
+    DOT(R.string.sun_dot),
+    /** Rays and a disc: the sun as a child draws it. */
+    BURST(R.string.sun_burst),
+    /** A rounded bar lying along the radius, like a mark cut into the ring. */
+    NOTCH(R.string.sun_notch),
+}
+
 /** Everything about the dial's appearance that isn't a colour. */
 data class SundialStyle(
     val look: Look = Look.PILLOW,
     val shape: Shape = Shape.COOKIE_12,
     val twilightBar: TwilightBar = TwilightBar.PLAIN,
     val nightSun: NightSun = NightSun.OUTLINE,
+    /** What stands for the sun while it is above the horizon. */
+    val sunMarker: SunMarker = SunMarker.DOT,
     val sparkles: Boolean = false,
     val face: ClockFace = ClockFace.DIGITAL,
     val typeface: ClockTypeface = ClockTypeface.MODERN,

@@ -67,6 +67,7 @@ object SundialRenderer {
         Look.TICKS -> TextStyle(c.primary, c.onSurfaceVariant, heavy = false)
         Look.COMET -> TextStyle(c.primary, c.onSurfaceVariant, heavy = true)
         Look.TWIN -> TextStyle(c.primary, c.onSurfaceVariant, heavy = true)
+        Look.COUNTERWEIGHT -> TextStyle(c.onSurface, c.onSurfaceVariant, heavy = true)
     }
 
     /**
@@ -195,6 +196,7 @@ object SundialRenderer {
             Look.TICKS -> c.surface
             Look.COMET -> c.surfaceContainer
             Look.TWIN -> c.primaryContainer
+            Look.COUNTERWEIGHT -> c.surfaceContainer
         }
         val ground: Int = if (style.shape == Shape.NONE) c.surface else background
 
@@ -208,6 +210,7 @@ object SundialRenderer {
             Look.TICKS -> 0.009f
             Look.COMET -> 0.011f
             Look.TWIN -> 0.012f
+            Look.COUNTERWEIGHT -> 0.010f
         }
         val daylightTrack: Float = size * when (look) {
             Look.PILLOW -> 0.095f
@@ -218,6 +221,7 @@ object SundialRenderer {
             Look.TICKS -> 0.012f
             Look.COMET -> 0.030f
             Look.TWIN -> 0.042f
+            Look.COUNTERWEIGHT -> 0.032f
         }
         val sunRadius: Float = size * when (look) {
             Look.PILLOW -> 0.0525f
@@ -228,6 +232,37 @@ object SundialRenderer {
             Look.TICKS -> 0.050f
             Look.COMET -> 0.044f
             Look.TWIN -> 0.050f
+            Look.COUNTERWEIGHT -> 0.048f
+        }
+
+        /** What colour the sun is drawn in, whichever shape the marker takes. */
+        val sunTone: Int = when (look) {
+            Look.HIGH_CONTRAST -> c.ink
+            Look.BOLD, Look.BEADS, Look.COMET -> c.tertiary
+            else -> c.primary
+        }
+
+        /**
+         * How far the clock leans away from the sun, as a fraction of the shorter edge.
+         * Half of what the dial could take: pushed to the limit the disc touches the
+         * track, which looks fine on a page you open and restless in the corner of a
+         * home screen you glance at fifty times a day.
+         */
+        val lean: Float = size * LEAN
+
+        /** Where the clock is written: the middle, unless the sun is pushing it away. */
+        val tx: Float
+        val ty: Float
+
+        init {
+            if (look == Look.COUNTERWEIGHT) {
+                val angle = Math.toRadians(90.0 + t * 360.0)
+                tx = cx - lean * cos(angle).toFloat()
+                ty = cy - lean * sin(angle).toFloat()
+            } else {
+                tx = cx
+                ty = cy
+            }
         }
 
         /**
@@ -248,6 +283,7 @@ object SundialRenderer {
             // The clock goes down before the sun path, so a big face can run under the
             // track rather than having to stay clear of it. The digits cut their own
             // gap for it: see clearTracks.
+            if (look == Look.COUNTERWEIGHT) drawWeightDisc()
             if (text != null) drawText(text)
             drawArcs()
             drawSun()
@@ -270,6 +306,12 @@ object SundialRenderer {
         private fun drawDepth() {
             canvas.drawCircle(cx, cy, radius * DEPTH_OUTER, fill(ColorUtils.blendARGB(background, c.surface, 0.40f)))
             canvas.drawCircle(cx, cy, radius * DEPTH_INNER, fill(ColorUtils.blendARGB(background, c.surface, 0.72f)))
+        }
+
+        /** The disc the clock rides on, so the lean reads as a body and not a slip. */
+        private fun drawWeightDisc() {
+            canvas.drawCircle(tx, ty, size * WEIGHT_DISC, fill(c.surface))
+            canvas.drawCircle(tx, ty, size * WEIGHT_DISC, stroke(size * 0.004f, c.outlineVariant))
         }
 
         private fun drawArcs() {
@@ -322,6 +364,32 @@ object SundialRenderer {
                     drawSpan(daylight, stroke(daylightTrack, dayAccent))
                     drawMoonTrack()
                 }
+                Look.COUNTERWEIGHT -> {
+                    drawTwilightBar(twilightTrack, c.outlineVariant, 0xFF)
+                    canvas.drawOval(oval, stroke(daylightTrack, ColorUtils.setAlphaComponent(c.outline, 0x33)))
+                    drawSpan(daylight, stroke(daylightTrack, dayAccent))
+                    drawHourRing()
+                }
+            }
+        }
+
+        /**
+         * Hour marks outside the track, which is where a dial that leans needs them:
+         * the clock has left the middle, so the ring has to say what the hours are.
+         */
+        private fun drawHourRing() {
+            for (h in 0 until 24) {
+                val tt = h / 24f
+                val long = h % 6 == 0
+                val (x1, y1) = point(tt, radius + size * 0.026f)
+                val (x2, y2) = point(tt, radius + size * if (long) 0.060f else 0.046f)
+                canvas.drawLine(
+                    x1, y1, x2, y2,
+                    stroke(
+                        size * if (long) 0.011f else 0.006f,
+                        if (sun.daylight.contains(tt)) c.outline else c.outlineVariant,
+                    ),
+                )
             }
         }
 
@@ -471,6 +539,13 @@ object SundialRenderer {
             // Filled only while above the horizon; below it, the night treatment applies.
             val isNight = !sun.daylight.contains(t)
             if (!isNight) {
+                // A chosen shape wins over the look's own disc; Dot leaves each look
+                // to draw the sun the way it always has.
+                when (style.sunMarker) {
+                    SunMarker.BURST -> { burstSun(sx, sy); return }
+                    SunMarker.NOTCH -> { notchSun(sx, sy); return }
+                    SunMarker.DOT -> Unit
+                }
                 when (look) {
                     Look.PILLOW -> filledSun(sx, sy, sunRadius, dayAccent, catchlight = true)
                     Look.BOLD -> {
@@ -491,6 +566,7 @@ object SundialRenderer {
                     // No catchlight: on this look the sun is a plain disc, so the moon's
                     // own dot on the inner ring is the only thing with a highlight to give.
                     Look.TWIN -> filledSun(sx, sy, sunRadius, dayAccent, catchlight = false)
+                    Look.COUNTERWEIGHT -> filledSun(sx, sy, sunRadius, dayAccent, catchlight = false)
                 }
                 return
             }
@@ -518,6 +594,7 @@ object SundialRenderer {
                         Look.TICKS -> 0.008f to c.outline
                         Look.COMET -> 0.011f to c.outline
                         Look.TWIN -> 0.012f to c.outline
+                        Look.COUNTERWEIGHT -> 0.011f to c.outline
                     }
                     canvas.drawCircle(sx, sy, sunRadius * 0.8f, stroke(size * w, color))
                 }
@@ -530,7 +607,7 @@ object SundialRenderer {
          * the two.
          */
         private fun burstSun(x: Float, y: Float) {
-            val ray = stroke(size * 0.011f, c.tertiary)
+            val ray = stroke(size * 0.011f, sunTone)
             for (i in 0 until BURST_RAYS) {
                 val a = Math.toRadians(i * 360.0 / BURST_RAYS)
                 canvas.drawLine(
@@ -540,7 +617,29 @@ object SundialRenderer {
                 )
             }
             canvas.drawCircle(x, y, sunRadius + size * 0.012f, fill(background))
-            canvas.drawCircle(x, y, sunRadius, fill(c.tertiary))
+            canvas.drawCircle(x, y, sunRadius, fill(sunTone))
+        }
+
+        /**
+         * A rounded bar lying along the radius. It is the only marker that says which
+         * way is out, so on a dial with no hands it still reads as a pointer.
+         */
+        private fun notchSun(x: Float, y: Float) {
+            canvas.save()
+            // Local +x then points away from the centre, so a bar long in x points out.
+            canvas.rotate(90f + t * 360f, x, y)
+            val thick = size * NOTCH_THICK
+            // Long enough to cross the track and stand out both sides of it; a notch
+            // that only reaches the track's own width reads as a flaw in the arc.
+            val reach = maxOf(size * NOTCH_LONG, daylightTrack * 2.1f)
+            fun bar(halfLong: Float, halfThick: Float, color: Int) = canvas.drawRoundRect(
+                RectF(x - halfLong, y - halfThick, x + halfLong, y + halfThick),
+                halfThick, halfThick, fill(color),
+            )
+            // A gap in the track's own colour first, so the bar reads on any look.
+            bar(reach / 2f + size * 0.010f, thick / 2f + size * 0.010f, ground)
+            bar(reach / 2f, thick / 2f, sunTone)
+            canvas.restore()
         }
 
         private fun filledSun(x: Float, y: Float, r: Float, color: Int, catchlight: Boolean) {
@@ -561,9 +660,9 @@ object SundialRenderer {
             val measured = paint.measureText(label)
             if (measured > widest) paint.textSize *= widest / measured
             val saved = canvas.saveLayer(
-                cx - size * 0.4f, cy - size * 0.2f, cx + size * 0.4f, cy + size * 0.2f, null,
+                tx - size * 0.4f, ty - size * 0.2f, tx + size * 0.4f, ty + size * 0.2f, null,
             )
-            canvas.drawText(label, cx, cy + paint.textSize * 0.36f, paint)
+            canvas.drawText(label, tx, ty + paint.textSize * 0.36f, paint)
             clearTracks(size * TRACK_GAP)
             canvas.restoreToCount(saved)
         }
@@ -593,20 +692,31 @@ object SundialRenderer {
                     // A bundled display face runs much wider than Roboto at the same point
                     // size, so pull it back to fit rather than let it leave the dial.
                     // The extrusion runs off to the right, so it comes out of the budget.
-                    val widest = size * DIGITAL_WIDTH -
-                        if (style.digitStyle == DigitStyle.CUBE) size * CUBE_DEPTH else 0f
+                    // On the counterweight the budget is the disc, not the dial: the
+                    // clock has left the middle and has to fit what it is riding on.
+                    val room = if (look == Look.COUNTERWEIGHT) size * WEIGHT_DISC * 1.62f
+                    else size * DIGITAL_WIDTH
+                    val widest = room - if (style.digitStyle == DigitStyle.CUBE) size * CUBE_DEPTH else 0f
                     val measured = time.measureText(text.time)
                     if (measured > widest) time.textSize *= widest / measured
                     // Same layer trick as the stack: where a wide face reaches the track,
                     // the track wins, with a gap rather than a collision.
                     val saved = canvas.saveLayer(
-                        cx - size * 0.34f, cy - size * 0.16f, cx + size * 0.40f, cy + size * 0.26f, null,
+                        tx - size * 0.34f, ty - size * 0.16f, tx + size * 0.40f, ty + size * 0.26f, null,
                     )
-                    val baseline = cy + size * 0.06f
+                    val baseline = ty + size * 0.06f
                     if (style.digitStyle == DigitStyle.CUBE) drawExtrusion(text.time, baseline, time, ts)
-                    canvas.drawText(text.time, cx, baseline, time)
+                    canvas.drawText(text.time, tx, baseline, time)
                     val second = if (style.face == ClockFace.CITY) text.city else text.date
-                    canvas.drawText(second, cx, cy + size * 0.155f, paint(DATE_TEXT, ts.date, ClockFonts.date()))
+                    val below = paint(DATE_TEXT, ts.date, ClockFonts.date())
+                    // A long place name has to shrink too, or it leaves the disc the
+                    // digits were just made to fit.
+                    // Narrower than the digits: it sits lower, where a round disc has
+                    // less room across than it has through the middle.
+                    val belowRoom = widest * 0.86f
+                    val secondWidth = below.measureText(second)
+                    if (secondWidth > belowRoom) below.textSize *= belowRoom / secondWidth
+                    canvas.drawText(second, tx, ty + size * 0.155f, below)
                     clearTracks(size * TRACK_GAP)
                     canvas.restoreToCount(saved)
                 }
@@ -629,7 +739,7 @@ object SundialRenderer {
             // to do this and it is wrong: it reads as motion blur, not as depth.
             for (i in CUBE_STEPS downTo 1) {
                 val d = size * CUBE_DEPTH * i / CUBE_STEPS
-                canvas.drawText(time, cx + d, baseline + d, side)
+                canvas.drawText(time, tx + d, baseline + d, side)
             }
         }
 
@@ -669,7 +779,8 @@ object SundialRenderer {
             // Advances and offsets all scale with text size, so one measurement at a probe
             // size gives the size that makes the block fill the dial.
             val probe = StackBlock(paint, digits)
-            paint.textSize = PROBE_TEXT * size * STACK_BLOCK / maxOf(probe.width, probe.height)
+            val block_ = if (look == Look.COUNTERWEIGHT) WEIGHT_DISC * 1.25f else STACK_BLOCK
+            paint.textSize = PROBE_TEXT * size * block_ / maxOf(probe.width, probe.height)
             val block = StackBlock(paint, digits)
 
             val tones = stackTones(ts)
@@ -686,14 +797,14 @@ object SundialRenderer {
             // large widget is not paying for a full-bitmap offscreen buffer.
             val margin = halo * 2f
             val saved = canvas.saveLayer(
-                cx - block.width / 2f - margin, cy - block.height / 2f - margin,
-                cx + block.width / 2f + margin, cy + block.height / 2f + margin,
+                tx - block.width / 2f - margin, ty - block.height / 2f - margin,
+                tx + block.width / 2f + margin, ty + block.height / 2f + margin,
                 null,
             )
             for (i in 0 until STACK_DIGITS) {
                 val ch = digits.substring(i, i + 1)
-                val x = cx + block.dx(i)
-                val y = cy + block.dy(i) + block.baselineOffset
+                val x = tx + block.dx(i)
+                val y = ty + block.dy(i) + block.baselineOffset
                 canvas.drawText(ch, x, y, cut)
                 canvas.drawText(ch, x, y, paint.apply { color = tones[i] })
             }
@@ -871,6 +982,16 @@ object SundialRenderer {
     private const val HOUR_HAND = 0.17f
     private const val MINUTE_HAND = 0.27f
     private const val HAND_TAIL = 0.04f
+
+    /** How far the counterweight's clock is pushed from the middle. */
+    private const val LEAN = 0.041f
+
+    /** The disc the counterweight's clock rides on, as a fraction of the shorter edge. */
+    private const val WEIGHT_DISC = 0.165f
+
+    /** The notch marker: how thick the bar is, and how far it reaches across the track. */
+    private const val NOTCH_THICK = 0.026f
+    private const val NOTCH_LONG = 0.105f
 
     /** Quarter-hour marks, all the way round, for the Ticks look. */
     private const val TICK_COUNT = 96

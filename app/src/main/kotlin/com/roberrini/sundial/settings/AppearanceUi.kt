@@ -36,6 +36,7 @@ import com.roberrini.sundial.render.Look
 import com.roberrini.sundial.render.NightSun
 import com.roberrini.sundial.render.Shape
 import com.roberrini.sundial.render.StackColors
+import com.roberrini.sundial.render.SunMarker
 import com.roberrini.sundial.render.SundialColors
 import com.roberrini.sundial.render.SundialRenderer
 import com.roberrini.sundial.render.SundialStyle
@@ -54,7 +55,7 @@ import kotlin.math.roundToInt
  */
 class AppearanceUi(
     private val activity: AppCompatActivity,
-    root: View,
+    private val root: View,
     private val onChanged: () -> Unit,
 ) {
     private val context: Context get() = activity
@@ -69,14 +70,27 @@ class AppearanceUi(
      */
     private var fixedSize: WidgetSize? = null
 
+    /**
+     * Set when the screen was opened on one widget from the home page. The library and
+     * everything the app owns step aside, and the widget rides along the top instead,
+     * so a choice can be judged without scrolling back up to look.
+     */
+    private var editingOne = false
+
     private val size: WidgetSize get() = design.size
 
     private val preview: ImageView = root.findViewById(R.id.appearance_preview)
+    private val editBar: View = root.findViewById(R.id.edit_bar)
+    private val editBack: View = root.findViewById(R.id.edit_back)
+    private val editPreview: ImageView = root.findViewById(R.id.edit_preview)
+    private val editName: TextView = root.findViewById(R.id.edit_name)
     private val sizeHint: TextView = root.findViewById(R.id.size_hint)
     private val grid: GridLayout = root.findViewById(R.id.widget_grid)
     private val sizeSwitch: MaterialButtonToggleGroup = root.findViewById(R.id.size_switch)
     private val removeWidget: MaterialButton = root.findViewById(R.id.remove_widget)
     private val rowLook = Row(root.findViewById(R.id.row_look), R.string.row_style) { pickLook() }
+    private val rowSunMarker =
+        Row(root.findViewById(R.id.row_sun_marker), R.string.row_sun_marker) { pickSunMarker() }
     private val rowShape = Row(root.findViewById(R.id.row_shape), R.string.row_shape) { pickShape() }
     private val rowHue = Row(root.findViewById(R.id.row_hue), R.string.row_hue) { pickHue(design) }
     private val rowTheme = Row(root.findViewById(R.id.row_theme), R.string.row_theme) { pickTheme(design) }
@@ -137,6 +151,13 @@ class AppearanceUi(
         refresh()
     }
 
+    /** Open on one widget alone: no library, no app settings, the widget pinned on top. */
+    fun editOne(design: WidgetDesign, onBack: () -> Unit) {
+        editingOne = true
+        editBack.setOnClickListener { onBack() }
+        show(design)
+    }
+
     /** Configure flow: one placed widget, of a size that cannot change. */
     fun configure(design: WidgetDesign, size: WidgetSize) {
         fixedSize = size
@@ -166,6 +187,7 @@ class AppearanceUi(
         val colors = AppearanceSettings.colors(context, design)
         val place = WidgetPlace.of(context, design)
         rowLook.value(context.getString(style.look.label))
+        rowSunMarker.value(context.getString(style.sunMarker.label))
         rowShape.value(context.getString(style.shape.label))
         rowHue.value(context.getString(AppearanceSettings.huePreset(context, design).label))
         rowTheme.value(context.getString(AppearanceSettings.themeMode(context, design).label))
@@ -220,10 +242,36 @@ class AppearanceUi(
         removeWidget.visibility =
             if (fixedSize != null || WidgetLibrary.main(context).id == design.id) View.GONE else View.VISIBLE
         sizeHint.text = hint(place)
+        applyEditMode()
         // The preview is drawn at the size's own share of the screen, so a 1x1 looks like one.
         val px = dp(size.previewDp)
         preview.layoutParams = preview.layoutParams.apply { width = px; height = px }
         preview.setImageBitmap(renderSample(px, style, colors))
+    }
+
+    /** Everything that is not this one widget, shown or hidden in one place. */
+    private fun applyEditMode() {
+        val library = if (editingOne) View.GONE else View.VISIBLE
+        editBar.visibility = if (editingOne) View.VISIBLE else View.GONE
+        for (id in LIBRARY_VIEWS) root.findViewById<View>(id).visibility = library
+        if (!editingOne) return
+        editName.text = nameOf(design)
+        // Big enough to judge a choice by, small enough to leave the rows room.
+        val px = dp(EDIT_PREVIEW_DP)
+        editPreview.setImageBitmap(
+            renderSample(px, AppearanceSettings.style(context, design), AppearanceSettings.colors(context, design)),
+        )
+    }
+
+    /** What this widget is called in the library: the first is Main, the rest by place or number. */
+    private fun nameOf(of: WidgetDesign): String {
+        val all = WidgetLibrary.designs(context)
+        val index = all.indexOfFirst { it.id == of.id }
+        return when {
+            index <= 0 -> context.getString(R.string.widget_main)
+            else -> AppearanceSettings.city(context, of)?.name
+                ?: context.getString(R.string.widget_nth, index + 1)
+        }
     }
 
     /** What the selected tile is, in words: its size, its place, and where it is shown. */
@@ -364,6 +412,11 @@ class AppearanceUi(
         R.string.row_analog, AnalogStyle.entries.map { context.getString(it.label) },
         AnalogStyle.entries.indexOf(style().analogStyle),
     ) { AppearanceSettings.setAnalogStyle(context, design, AnalogStyle.entries[it]); changed() }
+
+    private fun pickSunMarker() = choiceDialog(
+        R.string.row_sun_marker, SunMarker.entries.map { context.getString(it.label) },
+        SunMarker.entries.indexOf(style().sunMarker),
+    ) { AppearanceSettings.setSunMarker(context, design, SunMarker.entries[it]); changed() }
 
     private fun pickStackColors() {
         val style = style()
@@ -535,6 +588,15 @@ class AppearanceUi(
     }
 
     private companion object {
+        /** The widget pinned to the top while one is being edited, in dp. */
+        const val EDIT_PREVIEW_DP = 88f
+
+        /** Hidden while editing one widget: the library, and everything the app owns. */
+        val LIBRARY_VIEWS = listOf(
+            R.id.settings_title, R.id.widgets_title, R.id.widgets_hint,
+            R.id.widget_grid, R.id.preview_frame, R.id.app_only, R.id.done,
+        )
+
         const val THUMB_DP = 96f
 
         /** Side of a library tile. Small enough that three or four fit on screen at once. */

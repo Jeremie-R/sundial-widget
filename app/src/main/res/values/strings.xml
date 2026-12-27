@@ -68,6 +68,13 @@
     <string name="look_ticks">Ticks</string>
     <string name="look_comet">Comet</string>
     <string name="look_twin">Sun &amp; moon path</string>
+    <string name="look_counterweight">Counterweight</string>
+    <string name="row_sun_marker">Sun marker</string>
+    <string name="edit_back">Back</string>
+    <string name="edit_saved">Saved as you go</string>
+    <string name="sun_dot">Dot</string>
+    <string name="sun_burst">Burst</string>
+    <string name="sun_notch">Notch</string>
     <string name="row_digits">Digits</string>
     <string name="digits_flat">Flat</string>
     <string name="digits_cube">Cube</string>
