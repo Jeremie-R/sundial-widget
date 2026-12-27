@@ -43,10 +43,10 @@
     <string name="countdown_all_night">the sun does not rise</string>
     <string name="group_dial">The dial</string>
     <string name="group_clock">The clock</string>
-    <string name="group_colour">Colour</string>
+    <string name="group_colour">This widget’s colour</string>
     <string name="group_dial_hint">What the ring is made of, and what sits on it.</string>
     <string name="group_clock_hint">What fills the middle of the dial.</string>
-    <string name="group_colour_hint">This widget only. Other widgets keep their own.</string>
+    <string name="group_colour_hint">Only the widget above. Others keep theirs.</string>
     <string name="row_widget_city">City</string>
     <string name="city_follow_app">Same as the app</string>
     <string name="typeface_modern">Modern</string>
@@ -147,8 +147,8 @@
     <string name="widget_placed_many">On %1$d home-screen spots</string>
     <string name="size_medium_hint">Two cells across: the dial with a clock in it.</string>
     <string name="size_small_hint">One cell: the sun path on its own.</string>
-    <string name="colours_title">Colour</string>
-    <string name="colours_hint">This screen only. Each widget carries its own.</string>
+    <string name="colours_title">The app’s own colour</string>
+    <string name="colours_hint">These two screens only. Every widget carries its own.</string>
     <string name="add_this_widget">Add to home screen</string>
     <string name="landing_settings">Open settings</string>
     <string name="support_title">Sundial</string>
