@@ -100,6 +100,10 @@ class SettingsActivity : AppCompatActivity() {
         if (isConfigureFlow) {
             val size = configuredSize()
             appearance.configure(WidgetLibrary.designFor(this, appWidgetId, size), size)
+        } else {
+            // Reached from a tile on the home screen: open on that widget, as an editor.
+            val wanted = intent.getIntExtra(EXTRA_DESIGN_ID, -1)
+            WidgetLibrary.byId(this, wanted)?.let { appearance.show(it) }
         }
 
         locDevice.setOnClickListener { useDeviceLocation() }
@@ -184,9 +188,12 @@ class SettingsActivity : AppCompatActivity() {
         return WidgetSize.entries.firstOrNull { it.provider.name == provider.className } ?: WidgetSize.MEDIUM
     }
 
-    private companion object {
+    companion object {
+        /** Which saved widget to open on, when the home screen sends us to one. */
+        const val EXTRA_DESIGN_ID = "com.roberrini.sundial.DESIGN_ID"
+
         /** Where "send feedback" goes. */
-        const val FEEDBACK_ADDRESS = "contact@roberrini.com"
+        private const val FEEDBACK_ADDRESS = "contact@roberrini.com"
     }
 
     // ---- Location ----

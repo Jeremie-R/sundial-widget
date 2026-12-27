@@ -64,6 +64,9 @@ object SundialRenderer {
         Look.LINE -> TextStyle(c.primary, c.onSurfaceVariant, heavy = false)
         Look.HIGH_CONTRAST -> TextStyle(c.ink, c.ink, heavy = true)
         Look.BEADS -> TextStyle(c.primary, c.onSecondaryContainer, heavy = true)
+        Look.TICKS -> TextStyle(c.primary, c.onSurfaceVariant, heavy = false)
+        Look.COMET -> TextStyle(c.primary, c.onSurfaceVariant, heavy = true)
+        Look.TWIN -> TextStyle(c.primary, c.onSurfaceVariant, heavy = true)
     }
 
     /**
@@ -83,7 +86,8 @@ object SundialRenderer {
         require(width > 0 && height > 0) { "Bitmap size must be positive, got ${width}x$height" }
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        Face(canvas, width.toFloat(), height.toFloat(), progress.coerceIn(0f, 1f), sunTimes, colors, style).draw(text)
+        Face(canvas, width.toFloat(), height.toFloat(), progress.coerceIn(0f, 1f), sunTimes, colors, style, moon)
+            .draw(text)
         if (style.face == ClockFace.MOON && moon != null) drawMoonOnFace(canvas, width, height, colors, style, moon)
         return bitmap
     }
@@ -171,6 +175,8 @@ object SundialRenderer {
         val sun: SunTimes,
         val c: SundialColors,
         val style: SundialStyle,
+        /** Only the twin-track look needs it: the moon's hours above the horizon. */
+        val moon: MoonInfo? = null,
     ) {
         val size = min(width, height)
         val cx = width / 2f
@@ -186,6 +192,9 @@ object SundialRenderer {
             Look.LINE -> c.surface
             Look.HIGH_CONTRAST -> c.ground
             Look.BEADS -> c.secondaryContainer
+            Look.TICKS -> c.surface
+            Look.COMET -> c.surfaceContainer
+            Look.TWIN -> c.primaryContainer
         }
         val ground: Int = if (style.shape == Shape.NONE) c.surface else background
 
@@ -196,6 +205,9 @@ object SundialRenderer {
             Look.LINE -> 0.0075f
             Look.HIGH_CONTRAST -> 0.015f
             Look.BEADS -> 0.016f
+            Look.TICKS -> 0.009f
+            Look.COMET -> 0.011f
+            Look.TWIN -> 0.012f
         }
         val daylightTrack: Float = size * when (look) {
             Look.PILLOW -> 0.095f
@@ -203,6 +215,9 @@ object SundialRenderer {
             Look.LINE -> 0.015f
             Look.HIGH_CONTRAST -> 0.045f
             Look.BEADS -> 0.032f
+            Look.TICKS -> 0.012f
+            Look.COMET -> 0.030f
+            Look.TWIN -> 0.042f
         }
         val sunRadius: Float = size * when (look) {
             Look.PILLOW -> 0.0525f
@@ -210,7 +225,22 @@ object SundialRenderer {
             Look.LINE -> 0.045f
             Look.HIGH_CONTRAST -> 0.06f
             Look.BEADS -> 0.055f
+            Look.TICKS -> 0.050f
+            Look.COMET -> 0.044f
+            Look.TWIN -> 0.050f
         }
+
+        /**
+         * The accent the day gets, which is the palette's own accent unless the tint
+         * option is on. Material You hands us three accent palettes and the dial has
+         * only ever spent one; with the tint on, the sun's colour crosses toward the
+         * third as it nears a horizon, so a morning widget and a midday widget are not
+         * the same picture. The blend is by the sun's height, not the clock, so it
+         * tracks the place and the season rather than a fixed hour.
+         */
+        val dayAccent: Int =
+            if (!style.dayTint) c.primary
+            else ColorUtils.blendARGB(c.tertiary, c.primary, dayHeight(t))
 
         fun draw(text: TextOverlay?) {
             drawBackground()
@@ -226,7 +256,20 @@ object SundialRenderer {
         private fun drawBackground() {
             val path = Shapes.background(style.shape, cx, cy, size / 2f) ?: return
             canvas.drawPath(path, fill(background))
+            if (look == Look.PILLOW || look == Look.TWIN) drawDepth()
             if (look == Look.HIGH_CONTRAST) canvas.drawPath(path, stroke(size * 0.015f, c.ink))
+        }
+
+        /**
+         * Two discs inside the track, each a step nearer the surface tone than the one
+         * around it. Material's tonal palettes exist to be stacked like this: three
+         * tones of one hue read as a dish with a floor, where a single flat fill reads
+         * as a sticker. Both sit well inside the daylight track, so the looks that
+         * hollow their arc against the background are untouched.
+         */
+        private fun drawDepth() {
+            canvas.drawCircle(cx, cy, radius * DEPTH_OUTER, fill(ColorUtils.blendARGB(background, c.surface, 0.40f)))
+            canvas.drawCircle(cx, cy, radius * DEPTH_INNER, fill(ColorUtils.blendARGB(background, c.surface, 0.72f)))
         }
 
         private fun drawArcs() {
@@ -238,12 +281,12 @@ object SundialRenderer {
                     drawSpan(daylight, stroke(size * 0.07f, ground))
                 }
                 Look.BOLD -> {
-                    drawTwilightBar(twilightTrack, c.primary, 0x59)
-                    drawSpan(daylight, stroke(daylightTrack, c.primary))
+                    drawTwilightBar(twilightTrack, dayAccent, 0x59)
+                    drawSpan(daylight, stroke(daylightTrack, dayAccent))
                 }
                 Look.LINE -> {
                     drawTwilightBar(twilightTrack, c.outlineVariant, 0xFF)
-                    drawSpan(daylight, stroke(daylightTrack, c.primary))
+                    drawSpan(daylight, stroke(daylightTrack, dayAccent))
                     val tick = stroke(size * 0.0075f, c.outline)
                     for (mark in floatArrayOf(0.25f, 0.75f)) {
                         val (x, y) = point(mark)
@@ -263,9 +306,114 @@ object SundialRenderer {
                     } else {
                         drawBeads(sun.astronomical, 13f / 1440f, size * 0.008f, c.outline, skip = daylight)
                     }
-                    drawBeads(daylight, 30f / 1440f, size * 0.016f, c.primary, skip = null)
+                    drawBeads(daylight, 30f / 1440f, size * 0.016f, dayAccent, skip = null)
+                }
+                Look.TICKS -> {
+                    drawTwilightBar(twilightTrack, c.tertiary, 0x66)
+                    drawTicks()
+                }
+                Look.COMET -> {
+                    drawTwilightBar(twilightTrack, c.tertiary, 0x4D)
+                    drawSpan(daylight, stroke(daylightTrack, ColorUtils.setAlphaComponent(dayAccent, 0x3D)))
+                    drawTrail()
+                }
+                Look.TWIN -> {
+                    drawTwilightBar(twilightTrack, c.tertiary, 0x59)
+                    drawSpan(daylight, stroke(daylightTrack, dayAccent))
+                    drawMoonTrack()
                 }
             }
+        }
+
+        /**
+         * The path as a ruler: a mark every quarter of an hour, long on the hour. It is
+         * the one treatment you can count rather than estimate, which is why it suits
+         * the analog faces — a dial with numbers deserves a dial with marks.
+         */
+        private fun drawTicks() {
+            for (i in 0 until TICK_COUNT) {
+                val tt = i.toFloat() / TICK_COUNT
+                val onHour = i % 4 == 0
+                val lit = sun.daylight.contains(tt)
+                // Quarters only where they can be counted. A quarter-hour mark through
+                // the night says nothing and turns the ring into fur.
+                if (!onHour && !lit) continue
+                val inner = radius - size * when {
+                    onHour && lit -> 0.048f
+                    onHour -> 0.026f
+                    else -> 0.018f
+                }
+                val (x1, y1) = point(tt, inner)
+                val (x2, y2) = point(tt, radius + size * if (onHour) 0.014f else 0.009f)
+                canvas.drawLine(
+                    x1, y1, x2, y2,
+                    stroke(
+                        size * if (onHour) 0.013f else 0.007f,
+                        if (lit) dayAccent else ColorUtils.setAlphaComponent(c.outlineVariant, 0xB3),
+                    ),
+                )
+            }
+        }
+
+        /**
+         * The hours just gone, still lit behind the sun and fading out — a still
+         * picture of something moving, which is the trick every good watch face uses.
+         * Clipped to the daylight it belongs to, so a sun that rose twenty minutes ago
+         * has a twenty-minute tail and not a tail reaching down into the night.
+         */
+        private fun drawTrail() {
+            if (!sun.daylight.contains(t)) return
+            val (start, _) = startAndSweep(sun.daylight) ?: return
+            val into = (t - start + 1f) % 1f
+            for ((reach, alpha) in TRAIL) {
+                val span = minOf(reach, into)
+                if (span <= 0f) continue
+                canvas.drawArc(
+                    oval, 90f + (t - span) * 360f, span * 360f, false,
+                    stroke(daylightTrack, ColorUtils.setAlphaComponent(dayAccent, alpha)),
+                )
+            }
+        }
+
+        /**
+         * A second, inner track for the moon: the stretch of today it spends above the
+         * horizon, with a small disc where it stands now. The dial has always been able
+         * to say two things at once and has only ever said one.
+         */
+        private fun drawMoonTrack() {
+            val span = moon?.let(::moonSpan) ?: return
+            val r = radius * MOON_TRACK
+            val box = RectF(cx - r, cy - r, cx + r, cy + r)
+            val paint = stroke(size * MOON_TRACK_WIDTH, c.onSurfaceVariant)
+            when (span) {
+                DaySpan.None -> return
+                DaySpan.All -> canvas.drawOval(box, paint)
+                is DaySpan.Between -> {
+                    val (start, sweep) = startAndSweep(span) ?: return
+                    canvas.drawArc(box, 90f + start * 360f, sweep * 360f, false, paint)
+                }
+            }
+            if (!span.contains(t)) return
+            val (mx, my) = point(t, r)
+            canvas.drawCircle(mx, my, size * 0.020f, fill(c.onSurfaceVariant))
+        }
+
+        /** The moon's hours up, as a span of today; null when it never rises. */
+        private fun moonSpan(m: MoonInfo): DaySpan? = when {
+            m.alwaysUp -> DaySpan.All
+            m.alwaysDown -> null
+            m.rise != null && m.set != null -> DaySpan.Between(m.rise, m.set)
+            m.rise != null -> DaySpan.Between(m.rise, 0.9999f)
+            m.set != null -> DaySpan.Between(0f, m.set)
+            else -> null
+        }
+
+        /** How high the sun stands, 0 at either horizon and 1 at the middle of the day. */
+        private fun dayHeight(tt: Float): Float {
+            val (start, sweep) = startAndSweep(sun.daylight) ?: return 0f
+            if (sweep <= 0f || !sun.daylight.contains(tt)) return 0f
+            val into = ((tt - start + 1f) % 1f) / sweep
+            return sin(Math.PI * into).toFloat().coerceIn(0f, 1f)
         }
 
         /**
@@ -317,20 +465,23 @@ object SundialRenderer {
             val isNight = !sun.daylight.contains(t)
             if (!isNight) {
                 when (look) {
-                    Look.PILLOW -> filledSun(sx, sy, sunRadius, c.primary, catchlight = true)
+                    Look.PILLOW -> filledSun(sx, sy, sunRadius, dayAccent, catchlight = true)
                     Look.BOLD -> {
                         canvas.drawCircle(sx, sy, sunRadius + size * 0.015f, fill(background))
                         canvas.drawCircle(sx, sy, sunRadius, fill(c.tertiary))
                     }
                     Look.LINE -> {
                         canvas.drawCircle(sx, sy, sunRadius, fill(c.surface))
-                        canvas.drawCircle(sx, sy, sunRadius, stroke(size * 0.015f, c.primary))
+                        canvas.drawCircle(sx, sy, sunRadius, stroke(size * 0.015f, dayAccent))
                     }
                     Look.HIGH_CONTRAST -> {
                         canvas.drawCircle(sx, sy, sunRadius + size * 0.015f, fill(c.ground))
                         canvas.drawCircle(sx, sy, sunRadius, fill(c.ink))
                     }
                     Look.BEADS -> filledSun(sx, sy, sunRadius, c.tertiary, catchlight = true)
+                    Look.TICKS -> filledSun(sx, sy, sunRadius, dayAccent, catchlight = false)
+                    Look.COMET -> burstSun(sx, sy)
+                    Look.TWIN -> filledSun(sx, sy, sunRadius, dayAccent, catchlight = true)
                 }
                 return
             }
@@ -355,10 +506,32 @@ object SundialRenderer {
                         Look.LINE -> 0.0075f to c.outline
                         Look.HIGH_CONTRAST -> 0.015f to c.ink
                         Look.BEADS -> 0.01f to c.outline
+                        Look.TICKS -> 0.008f to c.outline
+                        Look.COMET -> 0.011f to c.outline
+                        Look.TWIN -> 0.012f to c.outline
                     }
                     canvas.drawCircle(sx, sy, sunRadius * 0.8f, stroke(size * w, color))
                 }
             }
+        }
+
+        /**
+         * Rays and a disc: the sun as a child draws it. Behind the trail it stops being
+         * a marker and becomes a thing travelling — which is the whole point of pairing
+         * the two.
+         */
+        private fun burstSun(x: Float, y: Float) {
+            val ray = stroke(size * 0.011f, c.tertiary)
+            for (i in 0 until BURST_RAYS) {
+                val a = Math.toRadians(i * 360.0 / BURST_RAYS)
+                canvas.drawLine(
+                    x + sunRadius * 1.35f * cos(a).toFloat(), y + sunRadius * 1.35f * sin(a).toFloat(),
+                    x + sunRadius * 1.95f * cos(a).toFloat(), y + sunRadius * 1.95f * sin(a).toFloat(),
+                    ray,
+                )
+            }
+            canvas.drawCircle(x, y, sunRadius + size * 0.012f, fill(background))
+            canvas.drawCircle(x, y, sunRadius, fill(c.tertiary))
         }
 
         private fun filledSun(x: Float, y: Float, r: Float, color: Int, catchlight: Boolean) {
@@ -399,7 +572,8 @@ object SundialRenderer {
             }
 
             when (style.face) {
-                ClockFace.ANALOG -> drawPreviewHands()
+                ClockFace.ANALOG ->
+                    if (style.analogStyle == AnalogStyle.ORBIT) drawOrbit() else drawPreviewHands()
                 ClockFace.STACKED -> drawStack(text.hour + text.minute, family, ts)
                 ClockFace.MOON -> Unit
                 // The 1x1 has room for the place and nothing else.
@@ -409,21 +583,62 @@ object SundialRenderer {
                     val time = paint(TIME_TEXT, ts.time, family)
                     // A bundled display face runs much wider than Roboto at the same point
                     // size, so pull it back to fit rather than let it leave the dial.
-                    val widest = size * DIGITAL_WIDTH
+                    // The extrusion runs off to the right, so it comes out of the budget.
+                    val widest = size * DIGITAL_WIDTH -
+                        if (style.digitStyle == DigitStyle.CUBE) size * CUBE_DEPTH else 0f
                     val measured = time.measureText(text.time)
                     if (measured > widest) time.textSize *= widest / measured
                     // Same layer trick as the stack: where a wide face reaches the track,
                     // the track wins, with a gap rather than a collision.
                     val saved = canvas.saveLayer(
-                        cx - size * 0.34f, cy - size * 0.16f, cx + size * 0.34f, cy + size * 0.22f, null,
+                        cx - size * 0.34f, cy - size * 0.16f, cx + size * 0.40f, cy + size * 0.26f, null,
                     )
-                    canvas.drawText(text.time, cx, cy + size * 0.06f, time)
+                    val baseline = cy + size * 0.06f
+                    if (style.digitStyle == DigitStyle.CUBE) drawExtrusion(text.time, baseline, time, ts)
+                    canvas.drawText(text.time, cx, baseline, time)
                     val second = if (style.face == ClockFace.CITY) text.city else text.date
                     canvas.drawText(second, cx, cy + size * 0.155f, paint(DATE_TEXT, ts.date, ClockFonts.date()))
                     clearTracks(size * TRACK_GAP)
                     canvas.restoreToCount(saved)
                 }
             }
+        }
+
+        /**
+         * The time repeated down the diagonal behind itself, each pass a step further
+         * into the background than the one in front. It is one accent role doing all
+         * the work — the palette still picks the colour and only the depth is ours —
+         * and because the passes recede rather than darken, it reads the same way on a
+         * light dial and a dark one.
+         */
+        private fun drawExtrusion(time: String, baseline: Float, front: Paint, ts: TextStyle) {
+            val side = Paint(front).apply {
+                color = ColorUtils.blendARGB(ts.time, background, CUBE_SHADE)
+            }
+            // Many copies in one flat tone, a fraction of a pixel apart, so they fuse
+            // into a solid side. A few graded copies at a wide step is the obvious way
+            // to do this and it is wrong: it reads as motion blur, not as depth.
+            for (i in CUBE_STEPS downTo 1) {
+                val d = size * CUBE_DEPTH * i / CUBE_STEPS
+                canvas.drawText(time, cx + d, baseline + d, side)
+            }
+        }
+
+        /**
+         * The hour and the minute as two filling rings instead of two hands. Nothing
+         * points anywhere: you read how far each has come round, which is how a
+         * progress dial is read and how no watch has ever been read.
+         */
+        private fun drawOrbit() {
+            val w = size * ORBIT_TRACK
+            fun ring(r: Float, fraction: Float, color: Int) {
+                val box = RectF(cx - r, cy - r, cx + r, cy + r)
+                canvas.drawOval(box, stroke(w, ColorUtils.setAlphaComponent(c.outline, 0x3D)))
+                canvas.drawArc(box, -90f, fraction * 360f, false, stroke(w, color))
+            }
+            val hours = t * 24f
+            ring(radius * ORBIT_HOUR, hours % 12f / 12f, c.primary)
+            ring(radius * ORBIT_MINUTE, hours % 1f, c.tertiary)
         }
 
         /**
@@ -492,6 +707,12 @@ object SundialRenderer {
             }
             drawSpan(sun.astronomical, clear(twilightTrack + gap * 2f))
             drawSpan(sun.daylight, clear(daylightTrack + gap * 2f))
+            if (look == Look.TWIN) {
+                // The whole ring, not just the moon's part of it: the gap has to be
+                // there before we know where the moon will be tomorrow.
+                val r = radius * MOON_TRACK
+                canvas.drawCircle(cx, cy, r, clear(size * MOON_TRACK_WIDTH + gap * 2f))
+            }
             val (sx, sy) = point(t)
             if (style.nightSun != NightSun.HIDDEN || sun.daylight.contains(t)) {
                 canvas.drawCircle(sx, sy, sunRadius + gap, Paint().apply {
@@ -641,6 +862,36 @@ object SundialRenderer {
     private const val HOUR_HAND = 0.17f
     private const val MINUTE_HAND = 0.27f
     private const val HAND_TAIL = 0.04f
+
+    /** Quarter-hour marks, all the way round, for the Ticks look. */
+    private const val TICK_COUNT = 96
+
+    /** Comet's tail: how far back each pass reaches, and how solid it is. */
+    private val TRAIL = listOf(0.085f to 0x3D, 0.050f to 0x80, 0.022f to 0xE6)
+
+    /** Rays on the burst sun. */
+    private const val BURST_RAYS = 8
+
+    /**
+     * The twin look's inner ring, as a fraction of the dial. Close in under the sun's
+     * track rather than halfway to the middle: the clock has to live in there.
+     */
+    private const val MOON_TRACK = 0.84f
+    private const val MOON_TRACK_WIDTH = 0.013f
+
+    /** Tonal depth: the two discs inside the track, as fractions of the dial. */
+    private const val DEPTH_OUTER = 0.80f
+    private const val DEPTH_INNER = 0.54f
+
+    /** The cube's extrusion: how far the side reaches, in how many passes, and its tone. */
+    private const val CUBE_DEPTH = 0.034f
+    private const val CUBE_STEPS = 14
+    private const val CUBE_SHADE = 0.52f
+
+    /** Orbit's rings: stroke width, and the two radii as fractions of the dial. */
+    private const val ORBIT_TRACK = 0.026f
+    private const val ORBIT_HOUR = 0.62f
+    private const val ORBIT_MINUTE = 0.40f
 
     /** The moon face is the moon: it fills the dial's middle, with no time or date. */
     const val MOON_RADIUS = 0.22f

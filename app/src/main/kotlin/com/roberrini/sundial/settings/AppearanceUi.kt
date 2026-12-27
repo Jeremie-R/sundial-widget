@@ -23,8 +23,10 @@ import com.roberrini.sundial.location.Cities
 import com.roberrini.sundial.location.City
 import com.roberrini.sundial.location.Place
 import com.roberrini.sundial.location.WidgetPlace
+import com.roberrini.sundial.render.AnalogStyle
 import com.roberrini.sundial.render.CityLabel
 import com.roberrini.sundial.render.ClockFace
+import com.roberrini.sundial.render.DigitStyle
 import com.roberrini.sundial.render.ClockTypeface
 import com.roberrini.sundial.render.ClockWeight
 import com.roberrini.sundial.render.DialPreview
@@ -87,6 +89,8 @@ class AppearanceUi(
     private val rowFace = Row(root.findViewById(R.id.row_face), R.string.row_face) { pickFace() }
     private val rowTypeface = Row(root.findViewById(R.id.row_typeface), R.string.row_typeface) { pickTypeface() }
     private val rowWeight = Row(root.findViewById(R.id.row_weight), R.string.row_weight) { pickWeight() }
+    private val rowDigits = Row(root.findViewById(R.id.row_digits), R.string.row_digits) { pickDigitStyle() }
+    private val rowAnalog = Row(root.findViewById(R.id.row_analog), R.string.row_analog) { pickAnalogStyle() }
     private val rowHands = Row(root.findViewById(R.id.row_hands), R.string.row_hands) { pickHands() }
     private val rowStackColors =
         Row(root.findViewById(R.id.row_stack_colors), R.string.row_stack_colors) { pickStackColors() }
@@ -94,12 +98,19 @@ class AppearanceUi(
     private val rowTwilight = Row(root.findViewById(R.id.row_twilight), R.string.row_twilight) { pickTwilightBar() }
     private val rowNight = Row(root.findViewById(R.id.row_night), R.string.row_night) { pickNightSun() }
     private val sparkles: MaterialSwitch = root.findViewById(R.id.sparkles_switch)
+    private val dayTint: MaterialSwitch = root.findViewById(R.id.day_tint_switch)
     private val smallLabel: MaterialSwitch = root.findViewById(R.id.small_label_switch)
 
     init {
         sparkles.setOnCheckedChangeListener { _, checked ->
             if (checked != style().sparkles) {
                 AppearanceSettings.setSparkles(context, design, checked)
+                changed()
+            }
+        }
+        dayTint.setOnCheckedChangeListener { _, checked ->
+            if (checked != style().dayTint) {
+                AppearanceSettings.setDayTint(context, design, checked)
                 changed()
             }
         }
@@ -172,8 +183,15 @@ class AppearanceUi(
         rowWeight.value(context.getString(style.weight.label))
         // Modak and Comic Neue Light ship in one style each, so there is nothing to choose.
         rowWeight.show(size.showsClock && style.face.isDigital && style.typeface.hasWeights)
+        rowDigits.value(context.getString(style.digitStyle.label))
+        rowDigits.show(size.showsClock && style.face.isDigital)
+        rowAnalog.value(context.getString(style.analogStyle.label))
+        rowAnalog.show(size.showsClock && style.face == ClockFace.ANALOG)
         rowHands.value(context.getString(style.handWeight.label))
-        rowHands.show(size.showsClock && style.face == ClockFace.ANALOG)
+        // Orbit has rings, not hands, so their weight has nothing to act on.
+        rowHands.show(
+            size.showsClock && style.face == ClockFace.ANALOG && style.analogStyle == AnalogStyle.HANDS,
+        )
         rowStackColors.value(context.getString(style.stackColors.label))
         rowStackColors.show(size.showsClock && style.face == ClockFace.STACKED)
         rowMoonStyle.value(context.getString(style.moonStyle.label))
@@ -181,6 +199,7 @@ class AppearanceUi(
         rowTwilight.value(context.getString(style.twilightBar.label))
         rowNight.value(context.getString(style.nightSun.label))
         sparkles.isChecked = style.sparkles
+        dayTint.isChecked = style.dayTint
 
         // The place's letters: on the city face, and on a 1x1 that opted into a label.
         val writesPlace = style.face == ClockFace.CITY || (!size.showsClock && style.smallLabel)
@@ -335,6 +354,16 @@ class AppearanceUi(
         R.string.row_hands, HandWeight.entries.map { context.getString(it.label) },
         HandWeight.entries.indexOf(style().handWeight),
     ) { AppearanceSettings.setHandWeight(context, design, HandWeight.entries[it]); changed() }
+
+    private fun pickDigitStyle() = choiceDialog(
+        R.string.row_digits, DigitStyle.entries.map { context.getString(it.label) },
+        DigitStyle.entries.indexOf(style().digitStyle),
+    ) { AppearanceSettings.setDigitStyle(context, design, DigitStyle.entries[it]); changed() }
+
+    private fun pickAnalogStyle() = choiceDialog(
+        R.string.row_analog, AnalogStyle.entries.map { context.getString(it.label) },
+        AnalogStyle.entries.indexOf(style().analogStyle),
+    ) { AppearanceSettings.setAnalogStyle(context, design, AnalogStyle.entries[it]); changed() }
 
     private fun pickStackColors() {
         val style = style()

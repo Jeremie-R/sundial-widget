@@ -8,10 +8,12 @@ import androidx.core.content.edit
 import com.roberrini.sundial.R
 import com.roberrini.sundial.location.Cities
 import com.roberrini.sundial.location.City
+import com.roberrini.sundial.render.AnalogStyle
 import com.roberrini.sundial.render.CityLabel
 import com.roberrini.sundial.render.ClockFace
 import com.roberrini.sundial.render.ClockTypeface
 import com.roberrini.sundial.render.ClockWeight
+import com.roberrini.sundial.render.DigitStyle
 import com.roberrini.sundial.render.HandWeight
 import com.roberrini.sundial.render.Look
 import com.roberrini.sundial.render.MoonStyle
@@ -57,6 +59,9 @@ object AppearanceSettings {
     private const val KEY_HAND_WEIGHT = "hand_weight"
     private const val KEY_STACK_COLORS = "stack_colors"
     private const val KEY_MOON_STYLE = "moon_style"
+    private const val KEY_DIGIT_STYLE = "digit_style"
+    private const val KEY_ANALOG_STYLE = "analog_style"
+    private const val KEY_DAY_TINT = "day_tint"
     private const val KEY_TWILIGHT_BAR = "twilight_bar"
     private const val KEY_NIGHT_SUN = "night_sun"
     private const val KEY_SPARKLES = "sparkles"
@@ -70,7 +75,8 @@ object AppearanceSettings {
     /** Every key a target owns, so one widget's settings can be copied or deleted whole. */
     private val ALL_KEYS = listOf(
         KEY_LOOK, KEY_SHAPE, KEY_FACE, KEY_TYPEFACE, KEY_WEIGHT, KEY_HAND_WEIGHT,
-        KEY_STACK_COLORS, KEY_MOON_STYLE, KEY_TWILIGHT_BAR, KEY_NIGHT_SUN, KEY_SPARKLES,
+        KEY_STACK_COLORS, KEY_MOON_STYLE, KEY_DIGIT_STYLE, KEY_ANALOG_STYLE, KEY_DAY_TINT,
+        KEY_TWILIGHT_BAR, KEY_NIGHT_SUN, KEY_SPARKLES,
         KEY_CITY_LABEL, KEY_LABEL_TEXT, KEY_SMALL_LABEL, KEY_HUE, KEY_THEME, KEY_CITY,
     )
 
@@ -92,6 +98,9 @@ object AppearanceSettings {
             handWeight = p.enum(design + KEY_HAND_WEIGHT, d.handWeight),
             stackColors = p.enum(design + KEY_STACK_COLORS, d.stackColors),
             moonStyle = p.enum(design + KEY_MOON_STYLE, d.moonStyle),
+            digitStyle = p.enum(design + KEY_DIGIT_STYLE, d.digitStyle),
+            analogStyle = p.enum(design + KEY_ANALOG_STYLE, d.analogStyle),
+            dayTint = p.getBoolean(design + KEY_DAY_TINT, d.dayTint),
             cityLabel = p.enum(design + KEY_CITY_LABEL, d.cityLabel),
             smallLabel = p.getBoolean(design + KEY_SMALL_LABEL, d.smallLabel),
         )
@@ -107,6 +116,9 @@ object AppearanceSettings {
     fun setHandWeight(c: Context, d: WidgetDesign, v: HandWeight) = put(c, d + KEY_HAND_WEIGHT, v.name)
     fun setStackColors(c: Context, d: WidgetDesign, v: StackColors) = put(c, d + KEY_STACK_COLORS, v.name)
     fun setMoonStyle(c: Context, d: WidgetDesign, v: MoonStyle) = put(c, d + KEY_MOON_STYLE, v.name)
+    fun setDigitStyle(c: Context, d: WidgetDesign, v: DigitStyle) = put(c, d + KEY_DIGIT_STYLE, v.name)
+    fun setAnalogStyle(c: Context, d: WidgetDesign, v: AnalogStyle) = put(c, d + KEY_ANALOG_STYLE, v.name)
+    fun setDayTint(c: Context, d: WidgetDesign, on: Boolean) = prefs(c).edit { putBoolean(d + KEY_DAY_TINT, on) }
     fun setCityLabel(c: Context, d: WidgetDesign, v: CityLabel) = put(c, d + KEY_CITY_LABEL, v.name)
     fun setSparkles(c: Context, d: WidgetDesign, on: Boolean) = prefs(c).edit { putBoolean(d + KEY_SPARKLES, on) }
     fun setSmallLabel(c: Context, d: WidgetDesign, on: Boolean) = prefs(c).edit { putBoolean(d + KEY_SMALL_LABEL, on) }

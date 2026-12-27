@@ -118,3 +118,23 @@ enum class MoonStyle(@param:StringRes val label: Int) {
      */
     EMOJI(R.string.moon_emoji),
 }
+
+/**
+ * How the digits are painted. Flat is one pass in one tone; Cube repeats them down
+ * the diagonal in receding tones, so the time reads as a solid object rather than a
+ * label. It is a treatment, not a family, so it combines with any typeface.
+ */
+enum class DigitStyle(@param:StringRes val label: Int) {
+    FLAT(R.string.digits_flat),
+    CUBE(R.string.digits_cube),
+}
+
+/**
+ * What the analog face shows. Hands are hands. Orbit replaces them with two filling
+ * rings — hour outside, minute inside — which reads as a dial rather than a clock and
+ * never has a hand lying across the time.
+ */
+enum class AnalogStyle(@param:StringRes val label: Int) {
+    HANDS(R.string.analog_hands),
+    ORBIT(R.string.analog_orbit),
+}

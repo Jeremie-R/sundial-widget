@@ -129,6 +129,8 @@
             <include android:id="@+id/row_face" layout="@layout/row_setting" />
             <include android:id="@+id/row_typeface" layout="@layout/row_setting" />
             <include android:id="@+id/row_weight" layout="@layout/row_setting" />
+            <include android:id="@+id/row_digits" layout="@layout/row_setting" />
+            <include android:id="@+id/row_analog" layout="@layout/row_setting" />
             <include android:id="@+id/row_hands" layout="@layout/row_setting" />
             <include android:id="@+id/row_stack_colors" layout="@layout/row_setting" />
             <include android:id="@+id/row_moon_style" layout="@layout/row_setting" />
@@ -145,6 +147,15 @@
                 android:layout_height="wrap_content"
                 android:minHeight="52dp"
                 android:text="@string/row_small_label"
+                android:textAppearance="?attr/textAppearanceBodyLarge"
+                android:textColor="?attr/colorOnSurface" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/day_tint_switch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="52dp"
+                android:text="@string/day_tint_switch"
                 android:textAppearance="?attr/textAppearanceBodyLarge"
                 android:textColor="?attr/colorOnSurface" />
 

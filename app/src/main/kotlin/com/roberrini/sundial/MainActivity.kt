@@ -10,6 +10,8 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.MaterialColors
+import android.view.LayoutInflater
+import android.widget.GridLayout
 import com.roberrini.sundial.action.ActionSlot
 import com.roberrini.sundial.action.LaunchAction
 import com.roberrini.sundial.location.Cities
@@ -26,6 +28,8 @@ import com.roberrini.sundial.sun.SunTimes
 import com.roberrini.sundial.sun.SunTimesProvider
 import com.roberrini.sundial.settings.AppearanceSettings
 import com.roberrini.sundial.settings.WidgetLibrary
+import com.roberrini.sundial.widget.WidgetSize
+import com.roberrini.sundial.settings.WidgetDesign
 import com.roberrini.sundial.util.DayTimeFormat
 import com.roberrini.sundial.util.RelativeTime
 import java.time.Duration
@@ -47,6 +51,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var moonPhase: TextView
     private lateinit var moonIllumination: TextView
     private lateinit var moonCountdown: TextView
+    private lateinit var widgetGrid: GridLayout
     private lateinit var primaryButton: MaterialButton
     private lateinit var secondaryButton: MaterialButton
 
@@ -64,6 +69,7 @@ class MainActivity : AppCompatActivity() {
         moonPhase = findViewById(R.id.moon_phase)
         moonIllumination = findViewById(R.id.moon_illumination)
         moonCountdown = findViewById(R.id.moon_countdown)
+        widgetGrid = findViewById(R.id.home_widget_grid)
         primaryButton = findViewById(R.id.button_primary)
         secondaryButton = findViewById(R.id.button_secondary)
 
@@ -79,6 +85,14 @@ class MainActivity : AppCompatActivity() {
         startActivity(Intent(this, SettingsActivity::class.java))
     }
 
+    /** Settings, opened on one saved widget, so the tap lands on an edit screen. */
+    private fun editWidget(design: WidgetDesign) {
+        startActivity(
+            Intent(this, SettingsActivity::class.java)
+                .putExtra(SettingsActivity.EXTRA_DESIGN_ID, design.id),
+        )
+    }
+
     override fun onResume() {
         super.onResume()
         // Everything here is "now": re-read it each time the screen comes forward.
@@ -86,7 +100,57 @@ class MainActivity : AppCompatActivity() {
         showLocation()
         showSun(SunTimesProvider.today(this))
         showMoon(MoonProvider.today(this))
+        showWidgets()
         showButtons()
+    }
+
+    /**
+     * The library, on the home screen. The widgets are what people paid for, so they
+     * belong on the page rather than two taps inside settings; each tile opens that
+     * widget's own editor, and the last one makes another.
+     */
+    private fun showWidgets() {
+        widgetGrid.removeAllViews()
+        val inflater = LayoutInflater.from(this)
+        val px = resources.getDimensionPixelSize(R.dimen.home_tile_size)
+        val designs = WidgetLibrary.designs(this)
+        for ((index, saved) in designs.withIndex()) {
+            val view = inflater.inflate(R.layout.item_thumb, widgetGrid, false)
+            val image = view.findViewById<ImageView>(R.id.thumb_image)
+            image.layoutParams = image.layoutParams.apply { width = px; height = px }
+            val place = WidgetPlace.of(this, saved)
+            image.setImageBitmap(
+                DialPreview.render(
+                    this, px,
+                    AppearanceSettings.style(this, saved),
+                    AppearanceSettings.colors(this, saved),
+                    place,
+                    WidgetPlace.labelFor(this, saved, place),
+                ),
+            )
+            view.findViewById<TextView>(R.id.thumb_label).text = when {
+                index == 0 -> getString(R.string.widget_main)
+                else -> AppearanceSettings.city(this, saved)?.name
+                    ?: getString(R.string.widget_nth, index + 1)
+            }
+            view.findViewById<View>(R.id.thumb_frame).isSelected = false
+            view.setOnClickListener { editWidget(saved) }
+            placeTile(view)
+        }
+        val add = inflater.inflate(R.layout.item_add_tile, widgetGrid, false)
+        add.findViewById<ImageView>(R.id.add_image).let { it.layoutParams = it.layoutParams.apply { width = px; height = px } }
+        add.setOnClickListener { editWidget(WidgetLibrary.create(this, WidgetSize.MEDIUM)) }
+        placeTile(add)
+    }
+
+    private fun placeTile(view: View) {
+        val gap = resources.getDimensionPixelSize(R.dimen.home_tile_gap)
+        view.layoutParams = GridLayout.LayoutParams().apply {
+            width = GridLayout.LayoutParams.WRAP_CONTENT
+            height = GridLayout.LayoutParams.WRAP_CONTENT
+            setMargins(0, 0, gap, gap)
+        }
+        widgetGrid.addView(view)
     }
 
     /** The hero dial: the library's first widget, drawn exactly as it is on a home screen. */

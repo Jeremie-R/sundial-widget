@@ -248,6 +248,31 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- The widget library, so the thing people bought the app for is on the page -->
+        <com.google.android.material.divider.MaterialDivider style="@style/SundialRule" />
+
+        <LinearLayout style="@style/SundialSection">
+
+            <TextView
+                style="@style/SundialSectionTitle"
+                android:text="@string/home_widgets" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/home_widgets_hint"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <GridLayout
+                android:id="@+id/home_widget_grid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:columnCount="3" />
+        </LinearLayout>
+
     </LinearLayout>
     </ScrollView>
 

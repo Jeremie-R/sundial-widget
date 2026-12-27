@@ -10,6 +10,15 @@ enum class Look(@param:StringRes val label: Int) {
     LINE(R.string.look_line),
     HIGH_CONTRAST(R.string.look_high_contrast),
     BEADS(R.string.look_beads),
+
+    /** A mark every quarter of an hour, long on the hour: the path as a ruler. */
+    TICKS(R.string.look_ticks),
+
+    /** A faint path, the last hours lit behind the sun, and the sun as a burst. */
+    COMET(R.string.look_comet),
+
+    /** The sun's track, and a second one inside it for the moon's hours up. */
+    TWIN(R.string.look_twin),
 }
 
 /** Background silhouette behind the dial. */
@@ -54,6 +63,16 @@ data class SundialStyle(
     val handWeight: HandWeight = HandWeight.REGULAR,
     val stackColors: StackColors = StackColors.SOLID,
     val moonStyle: MoonStyle = MoonStyle.SIMPLE,
+    /** Flat digits, or an extrusion down the diagonal. Digital and city faces only. */
+    val digitStyle: DigitStyle = DigitStyle.FLAT,
+    /** Hands, or two filling rings. Analog face only. */
+    val analogStyle: AnalogStyle = AnalogStyle.HANDS,
+    /**
+     * Whether the accent crosses toward the palette's third tone as the sun nears a
+     * horizon, so morning and evening are a different colour from noon. Off by
+     * default: a widget whose colour moves is a choice, not something to wake up to.
+     */
+    val dayTint: Boolean = false,
     /** Long or short form of the city's name, for the city face and the 1x1's label. */
     val cityLabel: CityLabel = CityLabel.FULL,
     /** On the 1x1, whether the city's short name sits in the middle of the dial. */
@@ -68,7 +87,9 @@ data class SundialStyle(
     val drawsTimeInBitmap: Boolean
         get() = when (face) {
             ClockFace.STACKED -> true
-            ClockFace.DIGITAL, ClockFace.CITY -> typeface.custom
-            ClockFace.ANALOG, ClockFace.MOON, ClockFace.NONE -> false
+            ClockFace.DIGITAL, ClockFace.CITY -> typeface.custom || digitStyle == DigitStyle.CUBE
+            // Orbit's rings are part of the dial; only hands can be left to the launcher.
+            ClockFace.ANALOG -> analogStyle == AnalogStyle.ORBIT
+            ClockFace.MOON, ClockFace.NONE -> false
         }
 }
