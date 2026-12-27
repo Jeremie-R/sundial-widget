@@ -376,27 +376,6 @@
             <include android:id="@+id/row_button_secondary" layout="@layout/row_setting" />
         </LinearLayout>
 
-        <!-- Getting in touch -->
-        <com.google.android.material.divider.MaterialDivider style="@style/SundialRule" />
-
-        <LinearLayout style="@style/SundialSection">
-
-            <TextView
-                style="@style/SundialSectionTitle"
-                android:layout_marginBottom="4dp"
-                android:text="@string/support_title" />
-
-            <include android:id="@+id/row_review" layout="@layout/row_setting" />
-            <include android:id="@+id/row_feedback" layout="@layout/row_setting" />
-
-            <TextView
-                android:id="@+id/version_label"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:textAppearance="?attr/textAppearanceBodySmall"
-                android:textColor="?attr/colorOnSurfaceVariant" />
-        </LinearLayout>
 
         </LinearLayout>
 

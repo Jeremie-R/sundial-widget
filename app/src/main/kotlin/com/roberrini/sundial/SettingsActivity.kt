@@ -125,13 +125,6 @@ class SettingsActivity : AppCompatActivity() {
             findViewById<View>(rowIdFor(slot)).setOnClickListener { pickAction(slot) }
         }
 
-        findViewById<View>(R.id.row_review).setOnClickListener { openStoreListing() }
-        findViewById<View>(R.id.row_feedback).setOnClickListener { sendFeedback() }
-        bindRow(R.id.row_review, R.string.row_review, R.string.row_review_value)
-        bindRow(R.id.row_feedback, R.string.row_feedback, R.string.row_feedback_value)
-        findViewById<TextView>(R.id.version_label).text =
-            getString(R.string.version_label, BuildConfig.VERSION_NAME)
-
         findViewById<Button>(R.id.done).setOnClickListener { save() }
         findViewById<Button>(R.id.add_widget).apply {
             // In the configure flow the widget is already being placed.
@@ -162,34 +155,6 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     /** Play's own listing for the app, so a rating can be left where ratings count. */
-    private fun openStoreListing() {
-        val market = Intent(Intent.ACTION_VIEW, "market://details?id=$packageName".toUri())
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (market.resolveActivity(packageManager) != null) {
-            startActivity(market)
-            return
-        }
-        // No Play Store app (an emulator, a sideload): the web listing does the same job.
-        val web = Intent(
-            Intent.ACTION_VIEW,
-            "https://play.google.com/store/apps/details?id=$packageName".toUri(),
-        )
-        if (web.resolveActivity(packageManager) != null) startActivity(web)
-        else Toast.makeText(this, R.string.store_none, Toast.LENGTH_SHORT).show()
-    }
-
-    /**
-     * A mail draft to the app's address, with the version prefilled: a bug report that
-     * says which build it came from is worth a good deal more than one that doesn't.
-     */
-    private fun sendFeedback() {
-        val intent = Intent(Intent.ACTION_SENDTO, "mailto:$FEEDBACK_ADDRESS".toUri()).apply {
-            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.feedback_subject, BuildConfig.VERSION_NAME))
-        }
-        if (intent.resolveActivity(packageManager) != null) startActivity(intent)
-        else Toast.makeText(this, R.string.feedback_none, Toast.LENGTH_LONG).show()
-    }
-
     private val isConfigureFlow: Boolean
         get() = appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID
 
@@ -205,7 +170,6 @@ class SettingsActivity : AppCompatActivity() {
         const val EXTRA_DESIGN_ID = "com.roberrini.sundial.DESIGN_ID"
 
         /** Where "send feedback" goes. */
-        private const val FEEDBACK_ADDRESS = "contact@roberrini.com"
     }
 
     // ---- Location ----

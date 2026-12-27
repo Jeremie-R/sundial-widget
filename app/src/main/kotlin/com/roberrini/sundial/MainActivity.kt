@@ -31,6 +31,7 @@ import com.roberrini.sundial.settings.AppearanceSettings
 import com.roberrini.sundial.settings.WidgetLibrary
 import com.roberrini.sundial.widget.WidgetSize
 import com.roberrini.sundial.settings.WidgetDesign
+import com.roberrini.sundial.util.AppLinks
 import com.roberrini.sundial.util.DayTimeFormat
 import com.roberrini.sundial.util.RelativeTime
 import java.time.LocalTime
@@ -96,6 +97,10 @@ class MainActivity : AppCompatActivity() {
         compactGoldenNote = findViewById(R.id.compact_golden_note)
         compactTwilightLabel = findViewById(R.id.compact_twilight_label)
         densityButton = findViewById(R.id.button_density)
+        findViewById<View>(R.id.footer_review).setOnClickListener { AppLinks.rate(this) }
+        findViewById<View>(R.id.footer_feedback).setOnClickListener { AppLinks.feedback(this) }
+        findViewById<TextView>(R.id.footer_version).text =
+            getString(R.string.footer_version, BuildConfig.VERSION_NAME)
         compact = AppearanceSettings.compactHome(this)
         densityButton.setOnClickListener {
             compact = !compact
