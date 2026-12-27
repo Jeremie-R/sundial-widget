@@ -8,4 +8,5 @@
     <dimen name="moon_icon_size">36dp</dimen>
     <dimen name="home_tile_size">86dp</dimen>
     <dimen name="home_tile_gap">10dp</dimen>
+    <dimen name="compact_moon_size">44dp</dimen>
 </resources>

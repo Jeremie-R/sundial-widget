@@ -58,6 +58,14 @@
                 android:layout_weight="1" />
 
             <ImageButton
+                android:id="@+id/button_density"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/landing_compact"
+                android:src="@drawable/ic_compact" />
+
+            <ImageButton
                 android:id="@+id/button_settings"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
@@ -166,6 +174,7 @@
 
         <!-- Two up: how long the day is, and when its best light falls -->
         <LinearLayout
+            android:id="@+id/row_two_up"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:baselineAligned="false"
@@ -231,8 +240,151 @@
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
 
+        <!--
+          Compact: the same figures at a glance. The moon loses its table and keeps the
+          two numbers people read it for; twilight becomes one line, showing the end of
+          the day while the sun is up and the start of it before sunrise.
+        -->
+        <LinearLayout
+            android:id="@+id/row_compact"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_compact_moon"
+                style="@style/SundialCard"
+                android:layout_width="0dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                app:cardBackgroundColor="?attr/colorSecondaryContainer">
+
+                <LinearLayout style="@style/SundialCardBody">
+
+                    <TextView
+                        style="@style/SundialCardLabel"
+                        android:text="@string/section_moon" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/compact_moon_icon"
+                            android:layout_width="@dimen/compact_moon_size"
+                            android:layout_height="@dimen/compact_moon_size"
+                            android:layout_marginEnd="10dp"
+                            android:contentDescription="@null" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/compact_moon_value"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="?attr/textAppearanceTitleLarge"
+                                android:textColor="?attr/colorOnSecondaryContainer" />
+
+                            <TextView
+                                android:id="@+id/compact_moon_note"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="?attr/textAppearanceBodySmall"
+                                android:textColor="?attr/colorOnSurfaceVariant" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_compact_golden"
+                style="@style/SundialCard"
+                android:layout_width="0dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                app:cardBackgroundColor="?attr/colorTertiaryContainer">
+
+                <LinearLayout style="@style/SundialCardBody">
+
+                    <TextView
+                        style="@style/SundialCardLabel"
+                        android:text="@string/info_golden" />
+
+                    <TextView
+                        android:id="@+id/compact_golden_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceTitleLarge"
+                        android:textColor="?attr/colorOnTertiaryContainer" />
+
+                    <TextView
+                        android:id="@+id/compact_golden_note"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_compact_twilight"
+            style="@style/SundialCard"
+            android:visibility="gone">
+
+            <LinearLayout style="@style/SundialCardBody">
+
+                <TextView
+                    android:id="@+id/compact_twilight_label"
+                    style="@style/SundialCardLabel" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="true"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/compact_civil"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:textAppearance="?attr/textAppearanceBodyLarge"
+                        android:textColor="?attr/colorOnSurface" />
+
+                    <TextView
+                        android:id="@+id/compact_nautical"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center_horizontal"
+                        android:textAppearance="?attr/textAppearanceBodyLarge"
+                        android:textColor="?attr/colorOnSurface" />
+
+                    <TextView
+                        android:id="@+id/compact_astro"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:textAppearance="?attr/textAppearanceBodyLarge"
+                        android:textColor="?attr/colorOnSurface" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- Twilight -->
-        <com.google.android.material.card.MaterialCardView style="@style/SundialCard">
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_twilight"
+            style="@style/SundialCard">
 
             <LinearLayout style="@style/SundialCardBody">
 

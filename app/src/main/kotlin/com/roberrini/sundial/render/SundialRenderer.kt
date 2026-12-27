@@ -67,7 +67,7 @@ object SundialRenderer {
         Look.TICKS -> TextStyle(c.primary, c.onSurfaceVariant, heavy = false)
         Look.COMET -> TextStyle(c.primary, c.onSurfaceVariant, heavy = true)
         Look.TWIN -> TextStyle(c.primary, c.onSurfaceVariant, heavy = true)
-        Look.COUNTERWEIGHT -> TextStyle(c.onSurface, c.onSurfaceVariant, heavy = true)
+        Look.COUNTERWEIGHT -> TextStyle(c.primary, c.onSurfaceVariant, heavy = true)
     }
 
     /**
@@ -311,7 +311,6 @@ object SundialRenderer {
         /** The disc the clock rides on, so the lean reads as a body and not a slip. */
         private fun drawWeightDisc() {
             canvas.drawCircle(tx, ty, size * WEIGHT_DISC, fill(c.surface))
-            canvas.drawCircle(tx, ty, size * WEIGHT_DISC, stroke(size * 0.004f, c.outlineVariant))
         }
 
         private fun drawArcs() {
@@ -691,12 +690,11 @@ object SundialRenderer {
                     val time = paint(TIME_TEXT, ts.time, family)
                     // A bundled display face runs much wider than Roboto at the same point
                     // size, so pull it back to fit rather than let it leave the dial.
-                    // The extrusion runs off to the right, so it comes out of the budget.
                     // On the counterweight the budget is the disc, not the dial: the
                     // clock has left the middle and has to fit what it is riding on.
                     val room = if (look == Look.COUNTERWEIGHT) size * WEIGHT_DISC * 1.62f
                     else size * DIGITAL_WIDTH
-                    val widest = room - if (style.digitStyle == DigitStyle.CUBE) size * CUBE_DEPTH else 0f
+                    val widest = room
                     val measured = time.measureText(text.time)
                     if (measured > widest) time.textSize *= widest / measured
                     // Same layer trick as the stack: where a wide face reaches the track,
@@ -705,9 +703,14 @@ object SundialRenderer {
                         tx - size * 0.34f, ty - size * 0.16f, tx + size * 0.40f, ty + size * 0.26f, null,
                     )
                     val baseline = ty + size * 0.06f
-                    if (style.digitStyle == DigitStyle.CUBE) drawExtrusion(text.time, baseline, time, ts)
                     canvas.drawText(text.time, tx, baseline, time)
-                    val second = if (style.face == ClockFace.CITY) text.city else text.date
+                    // The counterweight's disc holds the time and nothing else: a date
+                    // or a place name under it would leave the disc on both sides.
+                    val second = when {
+                        look == Look.COUNTERWEIGHT -> ""
+                        style.face == ClockFace.CITY -> text.city
+                        else -> text.date
+                    }
                     val below = paint(DATE_TEXT, ts.date, ClockFonts.date())
                     // A long place name has to shrink too, or it leaves the disc the
                     // digits were just made to fit.
@@ -720,26 +723,6 @@ object SundialRenderer {
                     clearTracks(size * TRACK_GAP)
                     canvas.restoreToCount(saved)
                 }
-            }
-        }
-
-        /**
-         * The time repeated down the diagonal behind itself, each pass a step further
-         * into the background than the one in front. It is one accent role doing all
-         * the work — the palette still picks the colour and only the depth is ours —
-         * and because the passes recede rather than darken, it reads the same way on a
-         * light dial and a dark one.
-         */
-        private fun drawExtrusion(time: String, baseline: Float, front: Paint, ts: TextStyle) {
-            val side = Paint(front).apply {
-                color = ColorUtils.blendARGB(ts.time, background, CUBE_SHADE)
-            }
-            // Many copies in one flat tone, a fraction of a pixel apart, so they fuse
-            // into a solid side. A few graded copies at a wide step is the obvious way
-            // to do this and it is wrong: it reads as motion blur, not as depth.
-            for (i in CUBE_STEPS downTo 1) {
-                val d = size * CUBE_DEPTH * i / CUBE_STEPS
-                canvas.drawText(time, tx + d, baseline + d, side)
             }
         }
 
@@ -851,21 +834,25 @@ object SundialRenderer {
 
         /** Static hands for a preview; the real widget lets AnalogClock tick them. */
         private fun drawPreviewHands() {
-            val stroke = size * style.handWeight.fraction
+            // On the counterweight the hands live on the disc, which is smaller than
+            // the dial and not in the middle of it: shrink them to its radius and hang
+            // them off its centre, or they reach straight out through the track.
+            val fit = if (look == Look.COUNTERWEIGHT) WEIGHT_DISC * 0.86f / MINUTE_HAND else 1f
+            val stroke = size * style.handWeight.fraction * fit
             fun hand(turns: Float, lengthFraction: Float, color: Int, width: Float) {
                 val angle = Math.toRadians(turns * 360.0 - 90.0)
                 canvas.drawLine(
-                    cx - size * HAND_TAIL * cos(angle).toFloat(),
-                    cy - size * HAND_TAIL * sin(angle).toFloat(),
-                    cx + size * lengthFraction * cos(angle).toFloat(),
-                    cy + size * lengthFraction * sin(angle).toFloat(),
+                    tx - size * HAND_TAIL * fit * cos(angle).toFloat(),
+                    ty - size * HAND_TAIL * fit * sin(angle).toFloat(),
+                    tx + size * lengthFraction * fit * cos(angle).toFloat(),
+                    ty + size * lengthFraction * fit * sin(angle).toFloat(),
                     stroke(width, color),
                 )
             }
             val hours = t * 24f
             hand(hours % 12f / 12f, HOUR_HAND, c.onSurface, stroke)
             hand(hours % 1f, MINUTE_HAND, c.primary, stroke * 0.8f)
-            canvas.drawCircle(cx, cy, stroke * 0.9f, fill(c.primary))
+            canvas.drawCircle(tx, ty, stroke * 0.9f, fill(c.primary))
         }
 
         // ---- geometry helpers ----
@@ -1013,10 +1000,7 @@ object SundialRenderer {
     private const val DEPTH_OUTER = 0.80f
     private const val DEPTH_INNER = 0.54f
 
-    /** The cube's extrusion: how far the side reaches, in how many passes, and its tone. */
-    private const val CUBE_DEPTH = 0.034f
     private const val CUBE_STEPS = 14
-    private const val CUBE_SHADE = 0.52f
 
     /** Orbit's rings: stroke width, and the two radii as fractions of the dial. */
     private const val ORBIT_TRACK = 0.026f

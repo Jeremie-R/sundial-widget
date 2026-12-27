@@ -13,7 +13,6 @@ import com.roberrini.sundial.render.CityLabel
 import com.roberrini.sundial.render.ClockFace
 import com.roberrini.sundial.render.ClockTypeface
 import com.roberrini.sundial.render.ClockWeight
-import com.roberrini.sundial.render.DigitStyle
 import com.roberrini.sundial.render.HandWeight
 import com.roberrini.sundial.render.Look
 import com.roberrini.sundial.render.MoonStyle
@@ -52,6 +51,9 @@ enum class ThemeMode(@param:StringRes val label: Int) {
 object AppearanceSettings {
 
     private const val PREFS = "sundial"
+    /** The home page only; nothing to do with any one widget. */
+    private const val KEY_COMPACT_HOME = "compact_home"
+
     private const val KEY_LOOK = "look"
     private const val KEY_SHAPE = "shape"
     private const val KEY_FACE = "clock_face"
@@ -60,7 +62,6 @@ object AppearanceSettings {
     private const val KEY_HAND_WEIGHT = "hand_weight"
     private const val KEY_STACK_COLORS = "stack_colors"
     private const val KEY_MOON_STYLE = "moon_style"
-    private const val KEY_DIGIT_STYLE = "digit_style"
     private const val KEY_ANALOG_STYLE = "analog_style"
     private const val KEY_DAY_TINT = "day_tint"
     private const val KEY_TWILIGHT_BAR = "twilight_bar"
@@ -77,7 +78,7 @@ object AppearanceSettings {
     /** Every key a target owns, so one widget's settings can be copied or deleted whole. */
     private val ALL_KEYS = listOf(
         KEY_LOOK, KEY_SHAPE, KEY_FACE, KEY_TYPEFACE, KEY_WEIGHT, KEY_HAND_WEIGHT,
-        KEY_STACK_COLORS, KEY_MOON_STYLE, KEY_DIGIT_STYLE, KEY_ANALOG_STYLE, KEY_DAY_TINT,
+        KEY_STACK_COLORS, KEY_MOON_STYLE, KEY_ANALOG_STYLE, KEY_DAY_TINT,
         KEY_TWILIGHT_BAR, KEY_NIGHT_SUN, KEY_SUN_MARKER, KEY_SPARKLES,
         KEY_CITY_LABEL, KEY_LABEL_TEXT, KEY_SMALL_LABEL, KEY_HUE, KEY_THEME, KEY_CITY,
     )
@@ -101,7 +102,6 @@ object AppearanceSettings {
             handWeight = p.enum(design + KEY_HAND_WEIGHT, d.handWeight),
             stackColors = p.enum(design + KEY_STACK_COLORS, d.stackColors),
             moonStyle = p.enum(design + KEY_MOON_STYLE, d.moonStyle),
-            digitStyle = p.enum(design + KEY_DIGIT_STYLE, d.digitStyle),
             analogStyle = p.enum(design + KEY_ANALOG_STYLE, d.analogStyle),
             dayTint = p.getBoolean(design + KEY_DAY_TINT, d.dayTint),
             cityLabel = p.enum(design + KEY_CITY_LABEL, d.cityLabel),
@@ -120,7 +120,6 @@ object AppearanceSettings {
     fun setHandWeight(c: Context, d: WidgetDesign, v: HandWeight) = put(c, d + KEY_HAND_WEIGHT, v.name)
     fun setStackColors(c: Context, d: WidgetDesign, v: StackColors) = put(c, d + KEY_STACK_COLORS, v.name)
     fun setMoonStyle(c: Context, d: WidgetDesign, v: MoonStyle) = put(c, d + KEY_MOON_STYLE, v.name)
-    fun setDigitStyle(c: Context, d: WidgetDesign, v: DigitStyle) = put(c, d + KEY_DIGIT_STYLE, v.name)
     fun setAnalogStyle(c: Context, d: WidgetDesign, v: AnalogStyle) = put(c, d + KEY_ANALOG_STYLE, v.name)
     fun setDayTint(c: Context, d: WidgetDesign, on: Boolean) = prefs(c).edit { putBoolean(d + KEY_DAY_TINT, on) }
     fun setCityLabel(c: Context, d: WidgetDesign, v: CityLabel) = put(c, d + KEY_CITY_LABEL, v.name)
@@ -202,6 +201,13 @@ object AppearanceSettings {
 
     private inline fun <reified E : Enum<E>> SharedPreferences.enum(key: String, default: E): E =
         getString(key, null)?.let { runCatching { enumValueOf<E>(it) }.getOrNull() } ?: default
+
+    /** Whether the home page is folded down to the figures and nothing else. */
+    fun compactHome(context: Context): Boolean = prefs(context).getBoolean(KEY_COMPACT_HOME, false)
+
+    fun setCompactHome(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_COMPACT_HOME, value).apply()
+    }
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }

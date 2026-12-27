@@ -3,6 +3,7 @@ package com.roberrini.sundial
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
@@ -56,6 +57,16 @@ class MainActivity : AppCompatActivity() {
     private lateinit var moonPhase: TextView
     private lateinit var moonIllumination: TextView
     private lateinit var moonCountdown: TextView
+    private lateinit var compactMoonIcon: ImageView
+    private lateinit var compactMoonValue: TextView
+    private lateinit var compactMoonNote: TextView
+    private lateinit var compactGoldenValue: TextView
+    private lateinit var compactGoldenNote: TextView
+    private lateinit var compactTwilightLabel: TextView
+    private lateinit var densityButton: ImageButton
+
+    /** True while the page is folded down to the figures; remembered between visits. */
+    private var compact = false
     private lateinit var widgetGrid: GridLayout
     private lateinit var primaryButton: MaterialButton
     private lateinit var secondaryButton: MaterialButton
@@ -78,6 +89,20 @@ class MainActivity : AppCompatActivity() {
         moonPhase = findViewById(R.id.moon_phase)
         moonIllumination = findViewById(R.id.moon_illumination)
         moonCountdown = findViewById(R.id.moon_countdown)
+        compactMoonIcon = findViewById(R.id.compact_moon_icon)
+        compactMoonValue = findViewById(R.id.compact_moon_value)
+        compactMoonNote = findViewById(R.id.compact_moon_note)
+        compactGoldenValue = findViewById(R.id.compact_golden_value)
+        compactGoldenNote = findViewById(R.id.compact_golden_note)
+        compactTwilightLabel = findViewById(R.id.compact_twilight_label)
+        densityButton = findViewById(R.id.button_density)
+        compact = AppearanceSettings.compactHome(this)
+        densityButton.setOnClickListener {
+            compact = !compact
+            AppearanceSettings.setCompactHome(this, compact)
+            applyDensity()
+            refresh()
+        }
         widgetGrid = findViewById(R.id.home_widget_grid)
         primaryButton = findViewById(R.id.button_primary)
         secondaryButton = findViewById(R.id.button_secondary)
@@ -104,13 +129,35 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Everything here is "now": re-read it each time the screen comes forward.
+        applyDensity()
+        refresh()
+    }
+
+    /** Everything here is "now": re-read it each time the screen comes forward. */
+    private fun refresh() {
         showDial()
         showLocation()
         showSun(SunTimesProvider.today(this))
         showMoon(MoonProvider.today(this))
         showWidgets()
         showButtons()
+    }
+
+    /**
+     * Which half of the page is on. Compact drops the day-length card, which the line
+     * under the dial already answers, folds the moon's table down to the two numbers
+     * people read it for, and puts twilight on one line.
+     */
+    private fun applyDensity() {
+        fun show(id: Int, visible: Boolean) {
+            findViewById<View>(id).visibility = if (visible) View.VISIBLE else View.GONE
+        }
+        show(R.id.row_two_up, !compact)
+        show(R.id.card_twilight, !compact)
+        show(R.id.moon_section, !compact)
+        show(R.id.row_compact, compact)
+        show(R.id.card_compact_twilight, compact)
+        densityButton.setImageResource(if (compact) R.drawable.ic_expanded else R.drawable.ic_compact)
     }
 
     /**
@@ -195,6 +242,7 @@ class MainActivity : AppCompatActivity() {
         showCountdown(sun)
         showDayLength(sun)
         showGolden(sun)
+        showCompactTwilight(sun)
         infoRow(R.id.row_civil, R.string.info_civil, range(sun.civil))
         infoRow(R.id.row_nautical, R.string.info_nautical, range(sun.nautical))
         infoRow(R.id.row_astronomical, R.string.info_astronomical, range(sun.astronomical))
@@ -202,7 +250,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun showMoon(moon: MoonInfo?) {
         val hasMoon = moon != null
-        findViewById<View>(R.id.moon_section).visibility = if (hasMoon) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.moon_section).visibility =
+            if (hasMoon && !compact) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.card_compact_moon).visibility =
+            if (hasMoon) View.VISIBLE else View.INVISIBLE
         if (moon == null) return
 
         val size = resources.getDimensionPixelSize(R.dimen.moon_icon_size)
@@ -236,6 +287,53 @@ class MainActivity : AppCompatActivity() {
         infoRow(R.id.row_full_moon, R.string.info_full_moon, DayTimeFormat.dateTime(this, moon.full))
         infoRow(R.id.row_new_moon, R.string.info_new_moon, DayTimeFormat.dateTime(this, moon.new))
         moonCountdown.text = countdown(moon)
+        showCompactMoon(moon)
+    }
+
+    /** The moon in two numbers: how much of it is lit, and when it is next whole or gone. */
+    private fun showCompactMoon(moon: MoonInfo) {
+        val size = resources.getDimensionPixelSize(R.dimen.compact_moon_size)
+        compactMoonIcon.setImageBitmap(
+            MoonRenderer.render(
+                sizePx = size,
+                illumination = moon.illumination,
+                waning = moon.waning,
+                lit = MaterialColors.getColor(compactMoonIcon, com.google.android.material.R.attr.colorPrimaryContainer),
+                shadow = MaterialColors.getColor(
+                    compactMoonIcon, com.google.android.material.R.attr.colorOnSurfaceVariant,
+                ),
+                outline = MaterialColors.getColor(compactMoonIcon, com.google.android.material.R.attr.colorOutline),
+                style = AppearanceSettings.style(this, WidgetLibrary.main(this)).moonStyle,
+            ),
+        )
+        compactMoonValue.text = getString(R.string.moon_percent, (moon.illumination * 100).roundToInt())
+        val now = Instant.now()
+        // Whichever of full and new comes first: one line, not a table.
+        val (toFull, toNew) = Duration.between(now, moon.full) to Duration.between(now, moon.new)
+        val full = !toFull.isNegative && toFull <= toNew || toNew.isNegative
+        val gap = if (full) toFull else toNew
+        compactMoonNote.text = getString(
+            if (full) R.string.moon_full_in else R.string.moon_new_in,
+            RelativeTime.span(this, gap),
+        )
+    }
+
+    /**
+     * The three twilights on one line: the end of them while the sun is still up, the
+     * start of them when the next thing to happen is sunrise.
+     */
+    private fun showCompactTwilight(sun: SunTimes) {
+        val t = LocalTime.now().toSecondOfDay() / 86400f
+        val ending = sun.daylight.let { it == DaySpan.All || it is DaySpan.Between && it.contains(t) }
+        compactTwilightLabel.setText(
+            if (ending) R.string.twilight_tonight else R.string.twilight_morning,
+        )
+        findViewById<TextView>(R.id.compact_civil).text =
+            getString(R.string.twilight_civil_short, single(sun.civil, !ending))
+        findViewById<TextView>(R.id.compact_nautical).text =
+            getString(R.string.twilight_nautical_short, single(sun.nautical, !ending))
+        findViewById<TextView>(R.id.compact_astro).text =
+            getString(R.string.twilight_astro_short, single(sun.astronomical, !ending))
     }
 
     /**
@@ -306,14 +404,33 @@ class MainActivity : AppCompatActivity() {
 
     /** This evening's low light: when it starts, and when it is gone. */
     private fun showGolden(sun: SunTimes) {
-        val span = sun.goldenEvening
+        val t = LocalTime.now().toSecondOfDay() / 86400f
+        // Once this evening's light has gone, the card is about tomorrow's, or the
+        // compact line would count 22 hours forward to a time that is already past.
+        val today = sun.goldenEvening
+        val span = if (today is DaySpan.Between && t > today.end) {
+            SunTimesProvider.on(this, 1).goldenEvening
+        } else {
+            today
+        }
         if (span !is DaySpan.Between) {
             goldenValue.setText(R.string.golden_none)
             goldenNote.text = ""
+            compactGoldenValue.setText(R.string.golden_none)
+            compactGoldenNote.text = ""
             return
         }
         goldenValue.text = DayTimeFormat.of(this, span.start)
         goldenNote.text = getString(R.string.golden_until, DayTimeFormat.of(this, span.end))
+
+        // Compact leads with the clock time and says how far off it is, since the card
+        // is half as wide and "in 2h 40m" is what the glance is for.
+        compactGoldenValue.text = DayTimeFormat.of(this, span.start)
+        compactGoldenNote.text = if (span.contains(t)) {
+            getString(R.string.golden_now, DayTimeFormat.of(this, span.end))
+        } else {
+            getString(R.string.golden_in, lengthOf((span.start - t + 1f) % 1f))
+        }
     }
 
     private fun infoRow(rowId: Int, labelId: Int, value: String) {

@@ -21,6 +21,7 @@ import com.roberrini.sundial.render.DialPreview
 import com.roberrini.sundial.render.SundialRenderer
 import com.roberrini.sundial.render.AnalogStyle
 import com.roberrini.sundial.render.ClockFace
+import com.roberrini.sundial.render.Look
 import com.roberrini.sundial.render.ClockTypeface
 import com.roberrini.sundial.render.ClockWeight
 import com.roberrini.sundial.render.SundialStyle
@@ -179,8 +180,8 @@ object SundialWidgetUpdater {
             setImageViewBitmap(R.id.widget_dial, bitmap)
             when {
                 // Orbit's rings are already in the dial bitmap; there is no clock view.
-                style.face == ClockFace.ANALOG && style.analogStyle == AnalogStyle.HANDS ->
-                    applyAnalog(frame, dialDp, density)
+                style.face == ClockFace.ANALOG && style.analogStyle == AnalogStyle.HANDS &&
+                    style.look != Look.COUNTERWEIGHT -> applyAnalog(frame, dialDp, density)
                 style.face == ClockFace.ANALOG -> Unit
                 // The dial-only layout has no text views to hide in the first place.
                 style.face == ClockFace.NONE -> Unit
@@ -196,8 +197,11 @@ object SundialWidgetUpdater {
     private fun layoutFor(style: SundialStyle): Int = when (style.face) {
         // Only hands need the AnalogClock view; orbit is painted, so it takes the plain dial.
         ClockFace.ANALOG ->
-            if (style.analogStyle == AnalogStyle.HANDS) R.layout.widget_sundial_analog
-            else R.layout.widget_sundial_dial
+            if (style.analogStyle == AnalogStyle.HANDS && style.look != Look.COUNTERWEIGHT) {
+                R.layout.widget_sundial_analog
+            } else {
+                R.layout.widget_sundial_dial
+            }
         ClockFace.NONE -> R.layout.widget_sundial_dial
         ClockFace.DIGITAL, ClockFace.CITY, ClockFace.STACKED, ClockFace.MOON -> R.layout.widget_sundial
     }

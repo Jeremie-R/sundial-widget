@@ -85,7 +85,6 @@ data class SundialStyle(
     val stackColors: StackColors = StackColors.SOLID,
     val moonStyle: MoonStyle = MoonStyle.SIMPLE,
     /** Flat digits, or an extrusion down the diagonal. Digital and city faces only. */
-    val digitStyle: DigitStyle = DigitStyle.FLAT,
     /** Hands, or two filling rings. Analog face only. */
     val analogStyle: AnalogStyle = AnalogStyle.HANDS,
     /**
@@ -108,9 +107,11 @@ data class SundialStyle(
     val drawsTimeInBitmap: Boolean
         get() = when (face) {
             ClockFace.STACKED -> true
-            ClockFace.DIGITAL, ClockFace.CITY -> typeface.custom || digitStyle == DigitStyle.CUBE
+            ClockFace.DIGITAL, ClockFace.CITY -> typeface.custom
             // Orbit's rings are part of the dial; only hands can be left to the launcher.
-            ClockFace.ANALOG -> analogStyle == AnalogStyle.ORBIT
+            // The counterweight's hands hang off the disc, not the middle, so the
+        // launcher's own clock view cannot draw them: they go in the bitmap.
+        ClockFace.ANALOG -> analogStyle == AnalogStyle.ORBIT || look == Look.COUNTERWEIGHT
             ClockFace.MOON, ClockFace.NONE -> false
         }
 }

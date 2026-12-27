@@ -8,6 +8,7 @@ import android.graphics.drawable.Drawable
 import android.location.LocationManager
 import android.net.Uri
 import android.os.Bundle
+import androidx.activity.addCallback
 import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
@@ -100,6 +101,14 @@ class SettingsActivity : AppCompatActivity() {
         if (isConfigureFlow) {
             val size = configuredSize()
             appearance.configure(WidgetLibrary.designFor(this, appWidgetId, size), size)
+        // Back closes an open setting before it leaves the screen.
+        onBackPressedDispatcher.addCallback(this) {
+            if (!appearance.back()) {
+                isEnabled = false
+                onBackPressedDispatcher.onBackPressed()
+            }
+        }
+
         } else {
             // Reached from a tile on the home screen: this is that widget's own editor,
             // so the library and the app's own settings step aside and back is the way out.

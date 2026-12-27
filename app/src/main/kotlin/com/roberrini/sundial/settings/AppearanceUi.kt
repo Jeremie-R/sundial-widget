@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.GridView
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -26,7 +27,6 @@ import com.roberrini.sundial.location.WidgetPlace
 import com.roberrini.sundial.render.AnalogStyle
 import com.roberrini.sundial.render.CityLabel
 import com.roberrini.sundial.render.ClockFace
-import com.roberrini.sundial.render.DigitStyle
 import com.roberrini.sundial.render.ClockTypeface
 import com.roberrini.sundial.render.ClockWeight
 import com.roberrini.sundial.render.DialPreview
@@ -77,6 +77,9 @@ class AppearanceUi(
      */
     private var editingOne = false
 
+    /** The setting that has the screen to itself, if any: its name and how to redraw it. */
+    private var focused: Focus? = null
+
     private val size: WidgetSize get() = design.size
 
     private val preview: ImageView = root.findViewById(R.id.appearance_preview)
@@ -84,6 +87,9 @@ class AppearanceUi(
     private val editBack: View = root.findViewById(R.id.edit_back)
     private val editPreview: ImageView = root.findViewById(R.id.edit_preview)
     private val editName: TextView = root.findViewById(R.id.edit_name)
+    private val editorBody: View = root.findViewById(R.id.editor_body)
+    private val focusPane: LinearLayout = root.findViewById(R.id.focus_pane)
+    private val scroller: View? = root.findViewById(R.id.settings_scroll)
     private val sizeHint: TextView = root.findViewById(R.id.size_hint)
     private val grid: GridLayout = root.findViewById(R.id.widget_grid)
     private val sizeSwitch: MaterialButtonToggleGroup = root.findViewById(R.id.size_switch)
@@ -103,7 +109,6 @@ class AppearanceUi(
     private val rowFace = Row(root.findViewById(R.id.row_face), R.string.row_face) { pickFace() }
     private val rowTypeface = Row(root.findViewById(R.id.row_typeface), R.string.row_typeface) { pickTypeface() }
     private val rowWeight = Row(root.findViewById(R.id.row_weight), R.string.row_weight) { pickWeight() }
-    private val rowDigits = Row(root.findViewById(R.id.row_digits), R.string.row_digits) { pickDigitStyle() }
     private val rowAnalog = Row(root.findViewById(R.id.row_analog), R.string.row_analog) { pickAnalogStyle() }
     private val rowHands = Row(root.findViewById(R.id.row_hands), R.string.row_hands) { pickHands() }
     private val rowStackColors =
@@ -145,6 +150,10 @@ class AppearanceUi(
         refresh()
     }
 
+    init {
+        editBack.setOnClickListener { back() }
+    }
+
     /** Point the rows at one saved widget. */
     fun show(design: WidgetDesign) {
         this.design = design
@@ -154,9 +163,23 @@ class AppearanceUi(
     /** Open on one widget alone: no library, no app settings, the widget pinned on top. */
     fun editOne(design: WidgetDesign, onBack: () -> Unit) {
         editingOne = true
-        editBack.setOnClickListener { onBack() }
+        leave = onBack
         show(design)
     }
+
+    /** What back does: close the open setting first, then leave. True if it was used here. */
+    fun back(): Boolean {
+        if (focused != null) {
+            focused = null
+            refresh()
+            return true
+        }
+        leave?.let { it(); return true }
+        return false
+    }
+
+    /** How to leave the screen, once there is no open setting left to close. */
+    private var leave: (() -> Unit)? = null
 
     /** Configure flow: one placed widget, of a size that cannot change. */
     fun configure(design: WidgetDesign, size: WidgetSize) {
@@ -205,8 +228,6 @@ class AppearanceUi(
         rowWeight.value(context.getString(style.weight.label))
         // Modak and Comic Neue Light ship in one style each, so there is nothing to choose.
         rowWeight.show(size.showsClock && style.face.isDigital && style.typeface.hasWeights)
-        rowDigits.value(context.getString(style.digitStyle.label))
-        rowDigits.show(size.showsClock && style.face.isDigital)
         rowAnalog.value(context.getString(style.analogStyle.label))
         rowAnalog.show(size.showsClock && style.face == ClockFace.ANALOG)
         rowHands.value(context.getString(style.handWeight.label))
@@ -251,16 +272,54 @@ class AppearanceUi(
 
     /** Everything that is not this one widget, shown or hidden in one place. */
     private fun applyEditMode() {
+        val open = focused
+        // A setting with the screen to itself takes the body's place, and borrows the
+        // bar so the widget it changes stays in sight while the choices are tapped.
+        editorBody.visibility = if (open == null) View.VISIBLE else View.GONE
+        focusPane.visibility = if (open == null) View.GONE else View.VISIBLE
+        if (open != null) drawFocus(open)
         val library = if (editingOne) View.GONE else View.VISIBLE
-        editBar.visibility = if (editingOne) View.VISIBLE else View.GONE
+        editBar.visibility = if (editingOne || open != null) View.VISIBLE else View.GONE
         for (id in LIBRARY_VIEWS) root.findViewById<View>(id).visibility = library
-        if (!editingOne) return
-        editName.text = nameOf(design)
+        if (!editingOne && open == null) return
+        editName.text = if (open != null) context.getString(open.title) else nameOf(design)
         // Big enough to judge a choice by, small enough to leave the rows room.
         val px = dp(EDIT_PREVIEW_DP)
         editPreview.setImageBitmap(
             renderSample(px, AppearanceSettings.style(context, design), AppearanceSettings.colors(context, design)),
         )
+    }
+
+    /** One setting's choices, listed down the page under the widget they change. */
+    private class Focus(val title: Int, val build: () -> List<Choice>, val onPick: (Int) -> Unit)
+
+    /** A choice on a focused setting's page: a name, a thumbnail where one helps, a tick. */
+    private class Choice(val label: String, val bitmap: Bitmap?, val selected: Boolean)
+
+    private fun drawFocus(open: Focus) {
+        focusPane.removeAllViews()
+        val inflater = LayoutInflater.from(context)
+        open.build().forEachIndexed { index, choice ->
+            val row = inflater.inflate(R.layout.item_choice, focusPane, false)
+            val image = row.findViewById<ImageView>(R.id.choice_image)
+            if (choice.bitmap == null) {
+                image.visibility = View.GONE
+            } else {
+                image.setImageBitmap(choice.bitmap)
+            }
+            row.findViewById<TextView>(R.id.choice_label).text = choice.label
+            row.findViewById<View>(R.id.choice_tick).visibility =
+                if (choice.selected) View.VISIBLE else View.INVISIBLE
+            row.setOnClickListener { open.onPick(index) }
+            focusPane.addView(row)
+        }
+    }
+
+    /** Give one setting the screen. Picking applies at once and leaves the page open. */
+    private fun focusOn(title: Int, build: () -> List<Choice>, onPick: (Int) -> Unit) {
+        focused = Focus(title, build, onPick)
+        refresh()
+        scroller?.scrollTo(0, 0)
     }
 
     /** What this widget is called in the library: the first is Main, the rest by place or number. */
@@ -360,38 +419,49 @@ class AppearanceUi(
 
     // ---- pickers ----
 
-    private fun pickLook() {
+    private fun pickLook() = focusOn(R.string.row_style, {
         val style = style()
         val colors = AppearanceSettings.colors(context, design)
-        val options = Look.entries.map { look ->
-            Thumb(context.getString(look.label), renderSample(dp(THUMB_DP), style.copy(look = look), colors), look == style.look)
+        Look.entries.map { look ->
+            Choice(
+                context.getString(look.label),
+                renderSample(dp(CHOICE_DP), style.copy(look = look), colors),
+                look == style.look,
+            )
         }
-        gridDialog(R.string.row_style, options) { AppearanceSettings.setLook(context, design, Look.entries[it]); changed() }
-    }
+    }) { AppearanceSettings.setLook(context, design, Look.entries[it]); changed() }
 
-    private fun pickFace() {
-        val style = style()
-        val colors = AppearanceSettings.colors(context, design)
-        val options = ClockFace.entries.map { face ->
-            Thumb(context.getString(face.label), renderSample(dp(THUMB_DP), style.copy(face = face), colors), face == style.face)
+    /** The faces this look can carry. The counterweight's disc holds no second line. */
+    private fun facesFor(look: Look): List<ClockFace> =
+        if (look == Look.COUNTERWEIGHT) {
+            listOf(ClockFace.DIGITAL, ClockFace.STACKED, ClockFace.ANALOG, ClockFace.MOON)
+        } else {
+            ClockFace.entries
         }
-        gridDialog(R.string.row_face, options) { AppearanceSettings.setFace(context, design, ClockFace.entries[it]); changed() }
-    }
 
-    private fun pickTypeface() {
+    private fun pickFace() = focusOn(R.string.row_face, {
         val style = style()
         val colors = AppearanceSettings.colors(context, design)
-        val options = ClockTypeface.entries.map { typeface ->
-            Thumb(
+        facesFor(style.look).map { face ->
+            Choice(
+                context.getString(face.label),
+                renderSample(dp(CHOICE_DP), style.copy(face = face), colors),
+                face == style.face,
+            )
+        }
+    }) { AppearanceSettings.setFace(context, design, facesFor(style().look)[it]); changed() }
+
+    private fun pickTypeface() = focusOn(R.string.row_typeface, {
+        val style = style()
+        val colors = AppearanceSettings.colors(context, design)
+        ClockTypeface.entries.map { typeface ->
+            Choice(
                 context.getString(typeface.label),
-                renderSample(dp(THUMB_DP), style.copy(typeface = typeface), colors),
+                renderSample(dp(CHOICE_DP), style.copy(typeface = typeface), colors),
                 typeface == style.typeface,
             )
         }
-        gridDialog(R.string.row_typeface, options) {
-            AppearanceSettings.setTypeface(context, design, ClockTypeface.entries[it]); changed()
-        }
-    }
+    }) { AppearanceSettings.setTypeface(context, design, ClockTypeface.entries[it]); changed() }
 
     private fun pickWeight() = choiceDialog(
         R.string.row_weight, ClockWeight.entries.map { context.getString(it.label) },
@@ -403,11 +473,6 @@ class AppearanceUi(
         HandWeight.entries.indexOf(style().handWeight),
     ) { AppearanceSettings.setHandWeight(context, design, HandWeight.entries[it]); changed() }
 
-    private fun pickDigitStyle() = choiceDialog(
-        R.string.row_digits, DigitStyle.entries.map { context.getString(it.label) },
-        DigitStyle.entries.indexOf(style().digitStyle),
-    ) { AppearanceSettings.setDigitStyle(context, design, DigitStyle.entries[it]); changed() }
-
     private fun pickAnalogStyle() = choiceDialog(
         R.string.row_analog, AnalogStyle.entries.map { context.getString(it.label) },
         AnalogStyle.entries.indexOf(style().analogStyle),
@@ -418,34 +483,34 @@ class AppearanceUi(
         SunMarker.entries.indexOf(style().sunMarker),
     ) { AppearanceSettings.setSunMarker(context, design, SunMarker.entries[it]); changed() }
 
-    private fun pickStackColors() {
+    private fun pickStackColors() = focusOn(R.string.row_stack_colors, {
         val style = style()
         val colors = AppearanceSettings.colors(context, design)
-        val options = StackColors.entries.map { stack ->
-            Thumb(
+        StackColors.entries.map { stack ->
+            Choice(
                 context.getString(stack.label),
-                renderSample(dp(THUMB_DP), style.copy(stackColors = stack), colors),
+                renderSample(dp(CHOICE_DP), style.copy(stackColors = stack), colors),
                 stack == style.stackColors,
             )
         }
-        gridDialog(R.string.row_stack_colors, options) {
-            AppearanceSettings.setStackColors(context, design, StackColors.entries[it]); changed()
-        }
-    }
+    }) { AppearanceSettings.setStackColors(context, design, StackColors.entries[it]); changed() }
 
     private fun pickMoonStyle() = choiceDialog(
         R.string.row_moon_style, MoonStyle.entries.map { context.getString(it.label) },
         MoonStyle.entries.indexOf(style().moonStyle),
     ) { AppearanceSettings.setMoonStyle(context, design, MoonStyle.entries[it]); changed() }
 
-    private fun pickShape() {
+    private fun pickShape() = focusOn(R.string.row_shape, {
         val style = style()
         val colors = AppearanceSettings.colors(context, design)
-        val options = Shape.entries.map { shape ->
-            Thumb(context.getString(shape.label), renderSample(dp(THUMB_DP), style.copy(shape = shape), colors), shape == style.shape)
+        Shape.entries.map { shape ->
+            Choice(
+                context.getString(shape.label),
+                renderSample(dp(CHOICE_DP), style.copy(shape = shape), colors),
+                shape == style.shape,
+            )
         }
-        gridDialog(R.string.row_shape, options) { AppearanceSettings.setShape(context, design, Shape.entries[it]); changed() }
-    }
+    }) { AppearanceSettings.setShape(context, design, Shape.entries[it]); changed() }
 
     private fun pickHue(of: WidgetDesign?) {
         val current = AppearanceSettings.huePreset(context, of)
@@ -527,39 +592,13 @@ class AppearanceUi(
         NightSun.entries.indexOf(style().nightSun),
     ) { AppearanceSettings.setNightSun(context, design, NightSun.entries[it]); changed() }
 
-    private fun choiceDialog(title: Int, labels: List<String>, checked: Int, onPick: (Int) -> Unit) {
-        MaterialAlertDialogBuilder(context)
-            .setTitle(title)
-            .setSingleChoiceItems(labels.toTypedArray(), checked) { dialog, which -> onPick(which); dialog.dismiss() }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    private class Thumb(val label: String, val bitmap: Bitmap, val selected: Boolean)
-
-    private fun gridDialog(title: Int, options: List<Thumb>, onPick: (Int) -> Unit) {
-        val grid = LayoutInflater.from(context).inflate(R.layout.dialog_grid, null) as GridView
-        grid.adapter = object : BaseAdapter() {
-            override fun getCount() = options.size
-            override fun getItem(position: Int) = options[position]
-            override fun getItemId(position: Int) = position.toLong()
-            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-                val cell = convertView ?: LayoutInflater.from(context).inflate(R.layout.item_thumb, parent, false)
-                val option = options[position]
-                cell.findViewById<ImageView>(R.id.thumb_image).setImageBitmap(option.bitmap)
-                cell.findViewById<TextView>(R.id.thumb_label).text = option.label
-                cell.findViewById<View>(R.id.thumb_frame).isSelected = option.selected
-                return cell
-            }
-        }
-        var dialog: AlertDialog? = null
-        grid.setOnItemClickListener { _, _, position, _ -> onPick(position); dialog?.dismiss() }
-        dialog = MaterialAlertDialogBuilder(context)
-            .setTitle(title)
-            .setView(grid)
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
+    /**
+     * A setting whose choices are words. Same page as the ones with thumbnails: the
+     * labels are rebuilt on every pick, so a list that depends on another setting
+     * (the city, say) is always the list as it stands.
+     */
+    private fun choiceDialog(title: Int, labels: List<String>, checked: Int, onPick: (Int) -> Unit) =
+        focusOn(title, { labels.mapIndexed { i, label -> Choice(label, null, i == checked) } }, onPick)
 
     // ---- rendering ----
 
@@ -597,7 +636,8 @@ class AppearanceUi(
             R.id.widget_grid, R.id.preview_frame, R.id.app_only, R.id.done,
         )
 
-        const val THUMB_DP = 96f
+        /** The thumbnail beside a choice on a focused setting's page. */
+        const val CHOICE_DP = 64f
 
         /** Side of a library tile. Small enough that three or four fit on screen at once. */
         const val TILE_DP = 76f
